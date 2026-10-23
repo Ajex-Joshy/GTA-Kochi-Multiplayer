@@ -44,6 +44,7 @@ const TRAVEL = {
   crowne: [135, -920, Math.PI],
   forum: [6, -652, -Math.PI / 2],
   hub: [168, 46, Math.PI / 2],
+  vyttila_terminal: [424, 156, 0],
   stadium: [-716, 640, Math.PI / 2],
   oberon: [-142, 1070, Math.PI],
   north_station: [-1200, 520, Math.PI / 2],

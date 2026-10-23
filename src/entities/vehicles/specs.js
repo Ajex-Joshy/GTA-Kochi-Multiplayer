@@ -272,19 +272,19 @@ export const VEHICLES = {
   speedboat: {
     label: 'Kerala Speedboat',
     isBoat: true,
-    accel: 9.5, // Dual 250HP outboards (rapid planing acceleration)
-    top: 25.0, // 34+ knots (~63 km/h)
-    brake: 11.0,
-    reverse: 6.0,
-    steer: 0.75, // Responsive banked water carving
-    wheelbase: 3.8,
-    grip: 8.5,
+    accel: 14.5, // Dual 450R Supercharged Racing Outboards (matching Porsche holeshot!)
+    top: 76.0, // Matching Porsche 911 top speed (~274 km/h / 148 knots on water!)
+    brake: 20.0, // Hydrodynamic water scoop & reverse bucket brake
+    reverse: 14.0,
+    steer: 0.85, // Razor-sharp banked water carving
+    wheelbase: 3.2,
+    grip: 12.0, // Deep-V twin stepped-hull lateral stability
     radius: 1.25,
-    camera: { dist: 9.0, height: 3.0 },
+    camera: { dist: 8.6, height: 2.8 },
     paints: SPEEDBOAT_PAINTS,
-    engine: { base: 85, range: 240, outboard: true },
+    engine: { base: 95, range: 280, outboard: true },
     traffic: 0,
-    hydroDrag: 0.0018,
+    hydroDrag: 0.00035, // Stepped hull ventilation reducing planing drag
   },
 };
 

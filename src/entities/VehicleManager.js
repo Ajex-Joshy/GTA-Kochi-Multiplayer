@@ -72,7 +72,7 @@ export class VehicleManager {
     // Abandoned vehicles are cleaned up once they are well out of sight.
     for (let i = this.list.length - 1; i >= 0; i--) {
       const v = this.list[i];
-      if (!v.stray || v.occupied) continue;
+      if (!v.stray || v.occupied || v.permanent) continue;
       if (Math.hypot(v.pos.x - focus.x, v.pos.z - focus.z) > 420) this.remove(v);
     }
   }
@@ -92,13 +92,13 @@ export class VehicleManager {
       const dx = pos.x - v.pos.x;
       const dz = pos.z - v.pos.z;
       const isBoat = !!v.spec.isBoat;
-      const maxH = isBoat ? 3.5 : 2.2;
+      const maxH = isBoat ? 3.8 : 2.2;
       if (Math.abs(pos.y - v.pos.y) > maxH) continue;
       // Distance to the vehicle's centre line segment.
       const fx = Math.sin(v.heading);
       const fz = Math.cos(v.heading);
       const along = Math.max(-v.halfLength, Math.min(v.halfLength, dx * fx + dz * fz));
-      const maxReach = isBoat ? Math.max(reach, 4.8) : reach;
+      const maxReach = isBoat ? Math.max(reach, 6.5) : reach;
       const d = Math.hypot(dx - fx * along, dz - fz * along) - v.model.size.width / 2;
       if (d < maxReach && d < bestD) {
         bestD = d;

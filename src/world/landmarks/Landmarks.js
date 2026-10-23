@@ -1271,41 +1271,8 @@ export class Landmarks {
       this.colliders.addCircle(p[0], p[2], 1.1, -1, 9, 'hub-gate');
     }
     this.box('white', gate, 0, 7, 0, 27, 0.6, 1.8, { faces: 'xXzZYy' });
-    this.sign('hub', gate, 0, 7.7, 0.4, 24, 'Z', true);
-    // Water metro terminal and a boat on the Kaniyampuzha.
-    const wf = frame(c[0] + 150, c[1] - 6, -1, 0);
-    this.box('white', wf, 0, 0, 0, 22, 4.6, 11, { tile: 4 });
-    this.facadeBox('glassWall', wf, 0, 0.2, 5.6, 18, 3.6, 0.2, 'zxX');
-    this.solid(wf, 0, 0, 22, 11, 5, 'water-metro');
-    const roof = this.use('roofSteel', wf);
-    const rr = [];
-    for (let k = 0; k <= 8; k++) {
-      const t = k / 8;
-      const row = [];
-      for (const lx of [-13, 13]) {
-        const p = wf.P(lx, 0, lerp(-7.5, 8.5, t));
-        row.push([p[0], 4.7 + Math.sin(t * Math.PI) * 2.0, p[2], lx / 4, t * 4]);
-      }
-      rr.push(row);
-    }
-    roof.tint = [0.8, 0.9, 0.9];
-    roof.ribbon(rr, [0, 1, 0]);
-    roof.ribbon(rr, [0, -1, 0]);
-    this.sign('waterMetro', wf, 0, 3.0, 5.75, 13, 'Z');
-    this.slab('pavers', wf, 0, 0.08, 12, 40, 16, 1.5);
-    this.paved(wf, 0, 12, 40, 16);
-    // Jetty and catamaran.
-    const jf = frame(c[0] + 178, c[1] - 6, 1, 0);
-    this.box('concreteLm', jf, 0, -0.6, 8, 5, 0.9, 40, { faces: 'xXzZY', tile: 3 });
-    const jp = jf.P(0, 0, 8);
-    this.surface.rect(jp[0], jp[2], 2.5, 20, jf.rot, SURF.PAVED, [SURF.ROAD]);
-    for (const s of [-1, 1]) {
-      this.box('white', jf, s * 7.5, -0.7, 20, 2.6, 1.6, 22, { faces: 'xXzZY' });
-      this.box('white', jf, s * 7.5, 0.9, 20, 2.0, 0.2, 19, { faces: 'xXzZY', tint: [0.1, 0.6, 0.6] });
-    }
-    this.box('white', jf, 7.5, 0.6, 20, 12, 0.5, 20, { faces: 'xXzZYy' });
-    this.box('glassDark', jf, 7.5, 1.1, 19, 9.6, 2.3, 15, { faces: 'xXzZ', tile: 10 });
-    this.box('white', jf, 7.5, 3.4, 19, 10.4, 0.3, 16.5, { faces: 'xXzZYy', tint: [0.1, 0.62, 0.62] });
+    // Water metro terminal & river floating pontoon on the Kaniyampuzha.
+    this._vyttilaRiverTerminal(c);
   }
 
   // ======================================================================== Brototype
@@ -2024,7 +1991,6 @@ export class Landmarks {
   // ============================================================================= Water Metro Terminals & Land Expansion
   _waterMetroTerminals() {
     this._highCourtTerminal();
-    this._vyttilaRiverTerminal();
     this._kakkanadTerminal();
     this._bolgattyTerminal();
   }
@@ -2034,6 +2000,10 @@ export class Landmarks {
     this.box('pontoonGrey', fr, px, -0.65, pz, len, 0.85, wid, { faces: 'xXzZYy' });
     // Slip-resistant checkered deck surface
     this.slab('pavers', fr, px, -0.22, pz, len - 0.4, wid - 0.4, 0.1, [0.75, 0.78, 0.82]);
+    // Tell surface map this is a stable walkable paved surface at river level
+    const brP = fr.P(px, 0, pz);
+    this.surface.rect(brP[0], brP[2], len / 2, wid / 2, fr.rot, SURF.PAVED, [SURF.ROAD]);
+
     // Heavy black rubber fendering rub rails along berthing edges
     this.box('black', fr, px, -0.42, pz + wid / 2 + 0.15, len + 0.6, 0.38, 0.3);
     this.box('black', fr, px, -0.42, pz - wid / 2 - 0.15, len + 0.6, 0.38, 0.3);
@@ -2062,9 +2032,13 @@ export class Landmarks {
     this.cylinder('steel', fr, px + len / 2, canopyH, pz + wid / 2, 0.04, 0.04, 0.6, 6, { cap: true }, [0.9, 0.1, 0.1]); // Port Red
     this.cylinder('steel', fr, px + len / 2, canopyH, pz - wid / 2, 0.04, 0.04, 0.6, 6, { cap: true }, [0.1, 0.9, 0.2]); // Starboard Green
 
-    // 5. Solid walkable collider for player
-    const brP = fr.P(px, 0, pz);
-    this.colliders.addBox(brP[0], brP[2], len / 2, wid / 2, fr.rot, -0.8, 4.0, name);
+    // End-cap safety handrails on far tips of the pontoon (leaving berth edges fully open for boat boarding)
+    this.box('chrome', fr, px - len / 2 + 0.1, 0.8, pz, 0.08, 0.8, wid);
+    this.box('chrome', fr, px + len / 2 - 0.1, 0.8, pz, 0.08, 0.8, wid);
+    const endP1 = fr.P(px - len / 2, 0, pz);
+    const endP2 = fr.P(px + len / 2, 0, pz);
+    this.colliders.addBox(endP1[0], endP1[2], 0.15, wid / 2, fr.rot, -1, 3, name + '-end-1');
+    this.colliders.addBox(endP2[0], endP2[2], 0.15, wid / 2, fr.rot, -1, 3, name + '-end-2');
   }
 
   // 1. High Court Water Metro Terminal (Marine Drive Harbour)
@@ -2097,35 +2071,148 @@ export class Landmarks {
     this.box('chrome', fr, -8, 0.85, gangW / 2, gangLen, 0.08, 0.06);
     this.box('chrome', fr, -8, 0.85, -gangW / 2, gangLen, 0.08, 0.06);
     const gP = fr.P(-8, 0, 0);
-    this.colliders.addBox(gP[0], gP[2], gangLen / 2, gangW / 2, fr.rot, -0.4, 2.5, 'hc-gangway');
+    this.surface.rect(gP[0], gP[2], gangLen / 2, gangW / 2, fr.rot, SURF.PAVED, [SURF.ROAD]);
+    // Safety side railings along gangway edges (not blocking center walkway)
+    const gL = fr.P(-8, 0, gangW / 2);
+    const gR = fr.P(-8, 0, -gangW / 2);
+    this.colliders.addBox(gL[0], gL[2], gangLen / 2, 0.15, fr.rot, -1, 3, 'hc-gang-rail-l');
+    this.colliders.addBox(gR[0], gR[2], gangLen / 2, 0.15, fr.rot, -1, 3, 'hc-gang-rail-r');
 
     // Main 36m Floating Pontoon Berth
     this._buildFloatingPontoon(fr, 12, 0, 36, 8.5, 'high-court-pontoon');
   }
 
-  // 2. Vyttila Mobility Hub River Terminal
-  _vyttilaRiverTerminal() {
-    // Located at the east edge of Vyttila Hub along the Kaniyampuzha river
-    const c = P(440, 150);
-    const fr = frame(c[0], c[1], 1, 0); // facing east towards river
-    this.vyttilaWaterFrame = fr;
+  // 2. Vyttila Mobility Hub River Terminal & River Floating Pontoon
+  _vyttilaRiverTerminal(hubCenter = LANDMARKS.hub.p) {
+    const c = hubCenter;
+    const pX = c[0] + 150; // 400
+    const pZ = c[1] - 6;   // -156
+    // Building faces East (+X) towards Kaniyampuzha river
+    const fr = frame(pX, pZ, 1, 0);
 
-    // Paved connection to Vyttila bus bays
-    this.slab('pavers', fr, -16, 0.12, 0, 18, 32, 1.5);
-    this.paved(fr, -16, 0, 18, 32);
+    // Forecourt & arrival parking area (where the player parks cars and buses)
+    this.slab('asphalt', fr, 0, 0.08, -14, 28, 16, 2.5);
+    this.paved(fr, 0, -14, 28, 16);
+    this.slab('pavers', fr, 0, 0.12, -4, 26, 10, 1.5);
+    this.paved(fr, 0, -4, 26, 10);
 
-    // River terminal shelter
-    this.box('white', fr, -20, 0, 0, 10, 5.5, 20);
-    this.box('kwmTeal', fr, -20, 5.5, 0, 10.6, 0.5, 20.6);
-    this.sign('waterMetro', fr, -14.8, 4.2, 0, 14.0, 'X', true);
+    // Terminal Concourse Building (24m wide, 10m deep, 5m high)
+    // Left Wing (North side, lx = -8): Administrative & ticketing offices
+    this.box('white', fr, -8, 0, 0, 8, 5.0, 10, { tile: 4 });
+    this.box('kwmTeal', fr, -8, 5.0, 0, 8.4, 0.5, 10.4);
+    this.solid(fr, -8, 0, 8, 10, 5.5, 'vyt-terminal-north');
 
-    // Gangway down into river
-    this.box('steel', fr, -6, -0.05, 0, 14, 0.3, 4.0);
-    const gP = fr.P(-6, 0, 0);
-    this.colliders.addBox(gP[0], gP[2], 7, 2, fr.rot, -0.4, 2.5, 'vyt-gangway');
+    // Right Wing (South side, lx = 8): Passenger lounge & amenities
+    this.box('white', fr, 8, 0, 0, 8, 5.0, 10, { tile: 4 });
+    this.box('kwmTeal', fr, 8, 5.0, 0, 8.4, 0.5, 10.4);
+    this.solid(fr, 8, 0, 8, 10, 5.5, 'vyt-terminal-south');
 
-    // 32m River Floating Pontoon in Kaniyampuzha river
-    this._buildFloatingPontoon(fr, 14, 0, 32, 7.8, 'vyttila-river-pontoon');
+    // Central Passenger Concourse (lx = -4 to +4): 8m WIDE OPEN WALK-THROUGH BREEZEWAY!
+    this.slab('pavers', fr, 0, 0.12, 0, 8, 10, 1.5);
+    this.paved(fr, 0, 0, 8, 10);
+
+    // Glass facades on front & rear with entrance portals
+    this.facadeBox('glassWall', fr, -8, 0.2, -5.1, 7.5, 4.4, 0.2, 'zxX');
+    this.facadeBox('glassWall', fr, 8, 0.2, -5.1, 7.5, 4.4, 0.2, 'zxX');
+    this.facadeBox('glassWall', fr, -8, 0.2, 5.1, 7.5, 4.4, 0.2, 'zxX');
+    this.facadeBox('glassWall', fr, 8, 0.2, 5.1, 7.5, 4.4, 0.2, 'zxX');
+
+    // Aerodynamic curved steel roof over the terminal
+    const roof = this.use('roofSteel', fr);
+    const rr = [];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8;
+      const row = [];
+      for (const lz of [-5.8, 5.8]) {
+        const p = fr.P(lerp(-13, 13, t), 0, lz);
+        row.push([p[0], 5.1 + Math.sin(t * Math.PI) * 1.8, p[2], lz / 4, t * 4]);
+      }
+      rr.push(row);
+    }
+    roof.tint = [0.82, 0.92, 0.95];
+    roof.ribbon(rr, [0, 1, 0]);
+    roof.ribbon(rr, [0, -1, 0]);
+
+    // Front illuminated bilingual station sign facing arriving cars & buses
+    this.sign('waterMetro', fr, 0, 3.8, -5.35, 13, 'Z', true);
+
+    // Riverside Promenade Terrace (lx = 0, lz = 10, X = 410)
+    this.slab('pavers', fr, 0, 0.12, 10, 26, 10, 1.5);
+    this.paved(fr, 0, 10, 26, 10);
+    this.surface.rect(pX + 10, pZ, 5, 13, 0, SURF.PAVED, [SURF.ROAD]);
+
+    // Promenade safety railings along water edge
+    this.box('chrome', fr, -9.5, 0.85, 14.8, 0.08, 0.85, 7.0);
+    this.box('chrome', fr, 9.5, 0.85, 14.8, 0.08, 0.85, 7.0);
+    this.colliders.addBox(pX + 14.8, pZ + 9.5, 0.15, 3.5, 0, -1, 3, 'vyt-prom-rail-n');
+    this.colliders.addBox(pX + 14.8, pZ - 9.5, 0.15, 3.5, 0, -1, 3, 'vyt-prom-rail-s');
+
+    // Covered Articulated Gangway (lz = 14 to 26, X = 414 to 426)
+    const gangLen = 12;
+    const gangW = 4.4;
+    this.box('steel', fr, 0, -0.06, 20, gangW, 0.25, gangLen, { faces: 'xXzZYy' });
+    this.slab('pavers', fr, 0, 0.08, 20, gangW - 0.4, gangLen - 0.4, 1.0, [0.82, 0.86, 0.9]);
+    this.surface.rect(pX + 20, pZ, gangLen / 2, gangW / 2, 0, SURF.PAVED, [SURF.ROAD]);
+
+    // Gangway handrails on North & South edges
+    this.box('chrome', fr, -gangW / 2, 0.8, 20, 0.08, 0.8, gangLen);
+    this.box('chrome', fr, gangW / 2, 0.8, 20, 0.08, 0.8, gangLen);
+    this.colliders.addBox(pX + 20, pZ + gangW / 2, 0.15, gangLen / 2, 0, -1, 3, 'vyt-gang-rail-n');
+    this.colliders.addBox(pX + 20, pZ - gangW / 2, 0.15, gangLen / 2, 0, -1, 3, 'vyt-gang-rail-s');
+
+    // Gangway canopy posts and roof
+    for (const gz of [16, 20, 24]) {
+      this.pole(fr, -gangW / 2 + 0.1, gz, 3.2, 0.06, 'kwmTeal');
+      this.pole(fr, gangW / 2 - 0.1, gz, 3.2, 0.06, 'kwmTeal');
+    }
+    this.box('white', fr, 0, 3.2, 20, gangW + 0.4, 0.15, gangLen);
+    this.box('kwmTeal', fr, 0, 3.3, 20, gangW + 0.2, 0.08, gangLen);
+    this.sign('waterMetro', fr, 0, 3.0, 14.5, 5.0, 'Z');
+
+    // Main River Floating Pontoon Berth at X = 426, Z = -156
+    const pontoonFr = frame(pX + 26, pZ, 1, 0); // (426, -156) facing East
+    this.vyttilaWaterFrame = pontoonFr;
+
+    const pLen = 34; // North-South
+    const pWid = 8.2; // East-West
+    // Sturdy steel pontoon barge body in the water
+    this.box('pontoonGrey', pontoonFr, 0, -0.65, 0, pLen, 0.85, pWid, { faces: 'xXzZYy' });
+    this.slab('pavers', pontoonFr, 0, -0.22, 0, pLen - 0.8, pWid - 0.6, 0.1, [0.78, 0.82, 0.86]);
+    this.surface.rect(pX + 26, pZ, pWid / 2, pLen / 2, 0, SURF.PAVED, [SURF.ROAD]);
+
+    // Heavy rubber fendering on berths
+    this.box('black', pontoonFr, 0, -0.42, pWid / 2 + 0.15, pLen + 0.6, 0.38, 0.3);
+    this.box('black', pontoonFr, 0, -0.42, -pWid / 2 - 0.15, pLen + 0.6, 0.38, 0.3);
+
+    // Cast-iron mooring bollards
+    for (let bx = -pLen / 2 + 3; bx <= pLen / 2 - 3; bx += 7) {
+      this.cylinder('steel', pontoonFr, bx, -0.22, pWid / 2 - 0.35, 0.14, 0.16, 0.45, 8, { cap: true }, [0.2, 0.22, 0.25]);
+      this.cylinder('steel', pontoonFr, bx, -0.22, -pWid / 2 + 0.35, 0.14, 0.16, 0.45, 8, { cap: true }, [0.2, 0.22, 0.25]);
+    }
+
+    // Overhead teal canopy with solar roof
+    const canopyH = 3.8;
+    for (let cx = -pLen / 2 + 3; cx <= pLen / 2 - 3; cx += 7) {
+      this.pole(pontoonFr, cx, pWid / 2 - 0.4, canopyH, 0.08, 'kwmTeal');
+      this.pole(pontoonFr, cx, -pWid / 2 + 0.4, canopyH, 0.08, 'kwmTeal');
+    }
+    this.box('white', pontoonFr, 0, canopyH - 0.3, 0, pLen + 1.2, 0.25, pWid + 0.8);
+    this.box('kwmTeal', pontoonFr, 0, canopyH - 0.1, 0, pLen + 0.8, 0.12, pWid + 0.5);
+
+    // Pantograph charging tower
+    this.box('charcoal', pontoonFr, 0, canopyH, 0, 1.2, 2.4, 1.2);
+    this.cylinder('steel', pontoonFr, 0, canopyH + 2.4, 0, 0.08, 0.08, 1.2, 6, { cap: true }, [0.95, 0.8, 0.1]);
+    this.box('white', pontoonFr, 0, canopyH + 3.0, 0, 1.6, 0.15, 0.8, { tint: [0.95, 0.8, 0.1] });
+
+    // Navigation lights
+    this.cylinder('steel', pontoonFr, pLen / 2, canopyH, pWid / 2, 0.04, 0.04, 0.6, 6, { cap: true }, [0.9, 0.1, 0.1]); // Port Red
+    this.cylinder('steel', pontoonFr, -pLen / 2, canopyH, pWid / 2, 0.04, 0.04, 0.6, 6, { cap: true }, [0.1, 0.9, 0.2]); // Starboard Green
+
+    // End-cap railings on North and South ends
+    this.box('chrome', pontoonFr, -pLen / 2 + 0.1, 0.8, 0, 0.08, 0.8, pWid);
+    this.box('chrome', pontoonFr, pLen / 2 - 0.1, 0.8, 0, 0.08, 0.8, pWid);
+    this.colliders.addBox(pX + 26, pZ + pLen / 2, pWid / 2, 0.15, 0, -1, 3, 'vyt-dock-end-n');
+    this.colliders.addBox(pX + 26, pZ - pLen / 2, pWid / 2, 0.15, 0, -1, 3, 'vyt-dock-end-s');
   }
 
   // 3. Kakkanad (Chittethukara / Infopark) Terminal & IT Skyline
@@ -2154,7 +2241,12 @@ export class Landmarks {
     // Gangway into Kakkanad boat basin
     this.box('steel', fr, 2, -0.05, 0, 14, 0.3, 4.2);
     const gP = fr.P(2, 0, 0);
-    this.colliders.addBox(gP[0], gP[2], 7, 2.1, fr.rot, -0.4, 2.5, 'kkd-gangway');
+    this.surface.rect(gP[0], gP[2], 7, 2.1, fr.rot, SURF.PAVED, [SURF.ROAD]);
+    // Safety side railings along gangway edges
+    const gL = fr.P(2, 0, 2.1);
+    const gR = fr.P(2, 0, -2.1);
+    this.colliders.addBox(gL[0], gL[2], 7, 0.15, fr.rot, -1, 3, 'kkd-gang-rail-l');
+    this.colliders.addBox(gR[0], gR[2], 7, 0.15, fr.rot, -1, 3, 'kkd-gang-rail-r');
 
     // 34m Basin Floating Pontoon
     this._buildFloatingPontoon(fr, 20, 0, 34, 8.2, 'kakkanad-pontoon');
@@ -2204,7 +2296,11 @@ export class Landmarks {
     // Gangway down to island pontoon
     this.box('steel', fr, 2, -0.05, 0, 14, 0.3, 4.0);
     const gP = fr.P(2, 0, 0);
-    this.colliders.addBox(gP[0], gP[2], 7, 2, fr.rot, -0.4, 2.5, 'bol-gangway');
+    this.surface.rect(gP[0], gP[2], 7, 2, fr.rot, SURF.PAVED, [SURF.ROAD]);
+    const gL = fr.P(2, 0, 2);
+    const gR = fr.P(2, 0, -2);
+    this.colliders.addBox(gL[0], gL[2], 7, 0.15, fr.rot, -1, 3, 'bol-gang-rail-l');
+    this.colliders.addBox(gR[0], gR[2], 7, 0.15, fr.rot, -1, 3, 'bol-gang-rail-r');
 
     // 30m Island Floating Pontoon
     this._buildFloatingPontoon(fr, 18, 0, 30, 7.5, 'bolgatty-pontoon');

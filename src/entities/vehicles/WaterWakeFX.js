@@ -1,17 +1,17 @@
-// Dynamic water surface wake, foam wash, and bow spray effects for aquatic watercraft.
-// Renders twin-hull catamaran wash and high-speed V-hull planing wakes.
+// Dynamic water surface wake, foam wash, lateral spray sheets, and rooster tail FX for aquatic watercraft.
+// Renders twin-hull catamaran wash and high-speed V-hull planing spray curtains.
 
 import * as THREE from 'three';
-import { clamp } from '../../utils/math.js';
+import { clamp, lerp } from '../../utils/math.js';
 
-const MAX_WAKE_QUADS = 240;
-const MAX_SPRAY = 120;
+const MAX_WAKE_QUADS = 420;
+const MAX_SPRAY = 850;
 
 export class WaterWakeFX {
   constructor(scene) {
     this.scene = scene;
 
-    // --- Dynamic trailing foam ribbon mesh ---
+    // --- Dynamic trailing foam ribbon & expanding wake wash ---
     this.wakePos = new Float32Array(MAX_WAKE_QUADS * 4 * 3);
     this.wakeAlpha = new Float32Array(MAX_WAKE_QUADS * 4);
     this.wakeUV = new Float32Array(MAX_WAKE_QUADS * 4 * 2);
@@ -67,9 +67,9 @@ export class WaterWakeFX {
         varying vec2 vUv;
         void main() {
           float dist = distance(vUv, vec2(0.5));
-          float foam = smoothstep(0.5, 0.1, dist);
-          float alpha = clamp(vAlpha * foam, 0.0, 0.85);
-          gl_FragColor = vec4(0.88, 0.96, 1.0, alpha);
+          float foam = smoothstep(0.5, 0.08, dist);
+          float alpha = clamp(vAlpha * foam, 0.0, 0.90);
+          gl_FragColor = vec4(0.90, 0.97, 1.0, alpha);
         }
       `,
     });
@@ -81,27 +81,34 @@ export class WaterWakeFX {
 
     this.quads = [];
     for (let i = 0; i < MAX_WAKE_QUADS; i++) {
-      this.quads.push({ x: 0, y: -0.87, z: 0, size: 1.0, alpha: 0, life: 0, maxLife: 2.2, growth: 1.5 });
+      this.quads.push({
+        x: 0, y: -0.87, z: 0,
+        vx: 0, vz: 0, // lateral wave drift velocity
+        size: 1.0, alpha: 0, life: 0, maxLife: 2.2, growth: 1.5,
+      });
     }
     this.quadHead = 0;
 
-    // --- Bow spray particle points ---
+    // --- Sideways chine spray sheets & rooster tail particle points ---
     this.sprayPos = new Float32Array(MAX_SPRAY * 3);
     this.sprayAlpha = new Float32Array(MAX_SPRAY);
+    this.spraySize = new Float32Array(MAX_SPRAY);
     this.sprayGeo = new THREE.BufferGeometry();
     this.sprayGeo.setAttribute('position', new THREE.BufferAttribute(this.sprayPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.sprayGeo.setAttribute('alpha', new THREE.BufferAttribute(this.sprayAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+    this.sprayGeo.setAttribute('size', new THREE.BufferAttribute(this.spraySize, 1).setUsage(THREE.DynamicDrawUsage));
 
     const sprayMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       vertexShader: /* glsl */ `
         attribute float alpha;
+        attribute float size;
         varying float vAlpha;
         void main() {
           vAlpha = alpha;
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = clamp(24.0 * (1.0 / -mvPosition.z), 2.0, 14.0);
+          gl_PointSize = clamp((size * 38.0) * (1.0 / -mvPosition.z), 3.0, 36.0);
           gl_Position = projectionMatrix * mvPosition;
         }
       `,
@@ -110,7 +117,8 @@ export class WaterWakeFX {
         void main() {
           float d = distance(gl_PointCoord, vec2(0.5));
           if (d > 0.5) discard;
-          gl_FragColor = vec4(0.92, 0.98, 1.0, vAlpha * (1.0 - d * 2.0));
+          float droplet = smoothstep(0.5, 0.05, d);
+          gl_FragColor = vec4(0.92, 0.98, 1.0, vAlpha * droplet);
         }
       `,
     });
@@ -121,57 +129,178 @@ export class WaterWakeFX {
 
     this.sprays = [];
     for (let i = 0; i < MAX_SPRAY; i++) {
-      this.sprays.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, alpha: 0, life: 0 });
+      this.sprays.push({
+        x: 0, y: 0, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        alpha: 0, size: 1.0, life: 0, maxLife: 1.0, isRooster: false,
+      });
     }
     this.sprayHead = 0;
   }
 
-  addWake(px, py, pz, heading, speed, radius, type = 'water_metro') {
+  addWake(px, py, pz, heading, speed, radius, type = 'water_metro', yawRate = 0, steer = 0) {
     const isCatamaran = type === 'water_metro';
-    const numPoints = isCatamaran ? 2 : 1;
-    const offsets = isCatamaran ? [-1.6, 1.6] : [0];
-    const sternDist = isCatamaran ? -5.2 : -2.8;
-
+    const isSpeedboat = type === 'speedboat';
+    const spdAbs = Math.abs(speed);
     const fx = Math.sin(heading);
     const fz = Math.cos(heading);
-    const lx = fz;
+    const lx = fz; // Right lateral unit vector (+lx)
     const lz = -fx;
 
-    const spdAbs = Math.abs(speed);
-    const wakeIntensity = clamp(spdAbs / 14.0, 0.35, 1.0);
+    const wakeIntensity = clamp(spdAbs / (isSpeedboat ? 25.0 : 12.0), 0.35, 1.35);
 
-    for (let i = 0; i < numPoints; i++) {
-      const q = this.quads[this.quadHead];
+    // =========================================================================
+    // 1. Expanding V-shaped Foam Wake Tracks & Lateral Rolling Surface Wash
+    // =========================================================================
+    if (isCatamaran) {
+      // Twin-hull wash
+      const offsets = [-1.65, 1.65];
+      const sternDist = -5.4;
+      for (let i = 0; i < 2; i++) {
+        const q = this.quads[this.quadHead];
+        this.quadHead = (this.quadHead + 1) % MAX_WAKE_QUADS;
+        const ox = offsets[i];
+        q.x = px + fx * sternDist + lx * ox;
+        q.y = -0.87;
+        q.z = pz + fz * sternDist + lz * ox;
+        q.vx = lx * Math.sign(ox) * 0.8;
+        q.vz = lz * Math.sign(ox) * 0.8;
+        q.size = 1.8;
+        q.growth = 1.6 + wakeIntensity * 1.5;
+        q.alpha = 0.78 * wakeIntensity;
+        q.life = 0;
+        q.maxLife = 2.8;
+      }
+    } else {
+      // High-speed V-hull Speedboat Wake: Central churning prop-wash + twin expanding chine curls
+      const sternDist = -2.9;
+
+      // A. Center prop wash churn
+      const qC = this.quads[this.quadHead];
       this.quadHead = (this.quadHead + 1) % MAX_WAKE_QUADS;
+      qC.x = px + fx * sternDist;
+      qC.y = -0.87;
+      qC.z = pz + fz * sternDist;
+      qC.vx = 0;
+      qC.vz = 0;
+      qC.size = lerp(1.2, 2.4, wakeIntensity);
+      qC.growth = 2.4 + wakeIntensity * 2.2;
+      qC.alpha = 0.85 * wakeIntensity;
+      qC.life = 0;
+      qC.maxLife = 2.4;
 
-      const ox = offsets[i];
-      q.x = px + fx * sternDist + lx * ox;
-      q.y = -0.87;
-      q.z = pz + fz * sternDist + lz * ox;
-      q.size = isCatamaran ? 1.6 : 1.2;
-      q.growth = 1.8 + wakeIntensity * 1.5;
-      q.alpha = 0.75 * wakeIntensity;
-      q.life = 0;
-      q.maxLife = isCatamaran ? 2.8 : 2.2;
+      // B. Left & Right expanding chine waves (rolling outward sideways!)
+      for (const side of [-1, 1]) {
+        const qS = this.quads[this.quadHead];
+        this.quadHead = (this.quadHead + 1) % MAX_WAKE_QUADS;
+        const lateralDist = radius * 1.05 * side;
+        const alongDist = -1.2;
+        qS.x = px + fx * alongDist + lx * lateralDist;
+        qS.y = -0.87;
+        qS.z = pz + fz * alongDist + lz * lateralDist;
+        // Lateral drift velocity: waves roll outwards away from the hull!
+        const driftSpeed = (1.8 + spdAbs * 0.08) * side;
+        qS.vx = lx * driftSpeed;
+        qS.vz = lz * driftSpeed;
+        qS.size = lerp(0.9, 1.8, wakeIntensity);
+        qS.growth = 2.8 + wakeIntensity * 2.0;
+        qS.alpha = 0.75 * wakeIntensity;
+        qS.life = 0;
+        qS.maxLife = 2.2;
+      }
     }
 
-    // Bow spray particles when planing or carving turns
-    if (spdAbs > 4.5) {
-      const bowDist = isCatamaran ? 5.8 : 3.0;
-      const sprayCount = spdAbs > 12.0 ? 3 : 1;
-      for (let k = 0; k < sprayCount; k++) {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const sp = this.sprays[this.sprayHead];
-        this.sprayHead = (this.sprayHead + 1) % MAX_SPRAY;
+    // =========================================================================
+    // 2. Realistic Lateral Water Spill & Chine Spray Sheets (Shooting Sideways!)
+    // =========================================================================
+    if (spdAbs > 2.5) {
+      if (isSpeedboat) {
+        // A. Continuous Lateral Chine Spray Sheets (Both Sides)
+        // More speed = denser, wider, more violent water spill curtains!
+        const numParticles = Math.min(18, Math.round(2 + spdAbs * 0.28));
+        const carvingFactor = Math.abs(steer) > 0.06 ? Math.abs(steer) * 1.5 : 0;
 
-        sp.x = px + fx * bowDist + lx * side * (radius * 0.85);
-        sp.y = -0.85;
-        sp.z = pz + fz * bowDist + lz * side * (radius * 0.85);
-        sp.vx = lx * side * (2.0 + Math.random() * 3.0);
-        sp.vy = 1.2 + Math.random() * 2.2;
-        sp.vz = lz * side * (2.0 + Math.random() * 3.0);
-        sp.alpha = 0.7;
-        sp.life = 0;
+        for (let k = 0; k < numParticles; k++) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const sp = this.sprays[this.sprayHead];
+          this.sprayHead = (this.sprayHead + 1) % MAX_SPRAY;
+
+          // Emit along the hull chine from bow to midship
+          const tAlong = Math.random();
+          const alongDist = lerp(-1.4, 2.8, tAlong);
+          const chineWidth = lerp(radius * 0.95, radius * 0.45, tAlong);
+
+          sp.x = px + fx * alongDist + lx * side * chineWidth;
+          sp.y = -0.82;
+          sp.z = pz + fz * alongDist + lz * side * chineWidth;
+
+          // Water spills outward perpendicular to the hull!
+          // Carving bonus: outer side of a turn erupts with extra water force
+          const isCarveOuter = (steer < -0.05 && side > 0) || (steer > 0.05 && side < 0);
+          const carveMultiplier = isCarveOuter ? 1.6 + carvingFactor : 1.0;
+
+          const lateralVel = (4.5 + spdAbs * 0.45 + Math.random() * 3.5) * side * carveMultiplier;
+          const forwardInertia = fx * speed * (0.15 + Math.random() * 0.15);
+          const forwardInertiaZ = fz * speed * (0.15 + Math.random() * 0.15);
+
+          sp.vx = lx * lateralVel + forwardInertia;
+          sp.vy = (1.6 + Math.random() * (2.8 + spdAbs * 0.08)) * (isCarveOuter ? 1.4 : 1.0);
+          sp.vz = lz * lateralVel + forwardInertiaZ;
+
+          sp.size = lerp(0.8, 1.6, Math.random());
+          sp.alpha = 0.85;
+          sp.life = 0;
+          sp.maxLife = lerp(0.55, 0.95, Math.random());
+          sp.isRooster = false;
+        }
+
+        // B. High-Speed Transom Rooster Tail Spray (Speed > 10 m/s = 36 km/h)
+        if (spdAbs > 10.0) {
+          const roosterCount = Math.min(8, Math.round(spdAbs * 0.14));
+          for (let k = 0; k < roosterCount; k++) {
+            const sp = this.sprays[this.sprayHead];
+            this.sprayHead = (this.sprayHead + 1) % MAX_SPRAY;
+
+            const sternOffset = -3.2 - Math.random() * 0.8;
+            const lateralOffset = (Math.random() - 0.5) * 1.4;
+
+            sp.x = px + fx * sternOffset + lx * lateralOffset;
+            sp.y = -0.78;
+            sp.z = pz + fz * sternOffset + lz * lateralOffset;
+
+            // Plumes upward and backward into the air
+            const jetSpeed = 4.0 + spdAbs * 0.32;
+            sp.vx = -fx * jetSpeed + (Math.random() - 0.5) * 3.5;
+            sp.vy = 3.2 + Math.random() * (4.2 + spdAbs * 0.12);
+            sp.vz = -fz * jetSpeed + (Math.random() - 0.5) * 3.5;
+
+            sp.size = lerp(1.2, 2.2, Math.random());
+            sp.alpha = 0.88;
+            sp.life = 0;
+            sp.maxLife = lerp(0.65, 1.15, Math.random());
+            sp.isRooster = true;
+          }
+        }
+      } else {
+        // Catamaran bow spray
+        const sprayCount = spdAbs > 8.0 ? 3 : 1;
+        for (let k = 0; k < sprayCount; k++) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const sp = this.sprays[this.sprayHead];
+          this.sprayHead = (this.sprayHead + 1) % MAX_SPRAY;
+
+          sp.x = px + fx * 5.6 + lx * side * 2.2;
+          sp.y = -0.84;
+          sp.z = pz + fz * 5.6 + lz * side * 2.2;
+          sp.vx = lx * side * (3.0 + Math.random() * 3.0);
+          sp.vy = 1.4 + Math.random() * 2.2;
+          sp.vz = lz * side * (3.0 + Math.random() * 3.0);
+          sp.size = 1.2;
+          sp.alpha = 0.72;
+          sp.life = 0;
+          sp.maxLife = 0.85;
+          sp.isRooster = false;
+        }
       }
     }
   }
@@ -189,14 +318,20 @@ export class WaterWakeFX {
         if (t >= 1.0) {
           q.alpha = 0;
         } else {
-          q.alpha *= Math.exp(-1.4 * dt);
+          // Move wake quad with lateral wave drift
+          q.x += q.vx * dt;
+          q.z += q.vz * dt;
+          q.vx *= Math.exp(-0.85 * dt);
+          q.vz *= Math.exp(-0.85 * dt);
+
+          q.alpha *= Math.exp(-1.35 * dt);
           q.size += q.growth * dt;
         }
 
         const hs = q.size / 2;
         const b = i * 12;
         // Vertex 0: top-left
-        pos[b] = q.x - hs; pos[b + 1] = q.y; pos[b + 2] = q.z - hs;
+        pos[b] = q.x - hs;     pos[b + 1] = q.y; pos[b + 2] = q.z - hs;
         // Vertex 1: top-right
         pos[b + 3] = q.x + hs; pos[b + 4] = q.y; pos[b + 5] = q.z - hs;
         // Vertex 2: bottom-right
@@ -218,9 +353,10 @@ export class WaterWakeFX {
     this.wakeGeo.attributes.position.needsUpdate = true;
     this.wakeGeo.attributes.alpha.needsUpdate = true;
 
-    // 2. Update spray points
+    // 2. Update spray & lateral water spill particles
     const sPos = this.sprayPos;
     const sAlpha = this.sprayAlpha;
+    const sSize = this.spraySize;
 
     for (let i = 0; i < MAX_SPRAY; i++) {
       const s = this.sprays[i];
@@ -229,15 +365,29 @@ export class WaterWakeFX {
         s.x += s.vx * dt;
         s.y += s.vy * dt;
         s.z += s.vz * dt;
-        s.vy -= 9.8 * dt; // Gravity
-        s.alpha *= Math.exp(-3.5 * dt);
-        if (s.y < -0.9) s.alpha = 0;
+
+        // Gravity pulls water down
+        s.vy -= (14.5 + (s.isRooster ? 4.0 : 0)) * dt;
+        // Atmospheric air resistance
+        s.vx *= Math.exp(-1.75 * dt);
+        s.vz *= Math.exp(-1.75 * dt);
+
+        s.alpha *= Math.exp(-2.8 * dt);
+        // Expand mist as droplet disperses
+        s.size += 0.8 * dt;
+
+        // Splashing back into river surface
+        if (s.y < -0.89) {
+          s.alpha *= 0.4;
+          if (s.y < -0.95) s.alpha = 0;
+        }
 
         const b = i * 3;
         sPos[b] = s.x;
         sPos[b + 1] = s.y;
         sPos[b + 2] = s.z;
         sAlpha[i] = s.alpha;
+        sSize[i] = s.size;
       } else {
         sAlpha[i] = 0;
       }
@@ -245,6 +395,7 @@ export class WaterWakeFX {
 
     this.sprayGeo.attributes.position.needsUpdate = true;
     this.sprayGeo.attributes.alpha.needsUpdate = true;
+    this.sprayGeo.attributes.size.needsUpdate = true;
   }
 
   dispose() {

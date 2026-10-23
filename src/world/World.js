@@ -103,7 +103,12 @@ export class World {
     const placeOn = (fr, type, lx, lz, turn, colour, variant = -1) => {
       if (!fr) return null;
       const p = fr.P(lx, 0, lz);
-      return vm.spawn(type, p[0], p[2], Math.atan2(fr.fx, fr.fz) + turn, colour, variant);
+      const v = vm.spawn(type, p[0], p[2], Math.atan2(fr.fx, fr.fz) + turn, colour, variant);
+      if (v) {
+        v.permanent = true;
+        v.stray = false;
+      }
+      return v;
     };
 
     // Showcase fleet: All 5 authentic Land Rover Defender 110 variants lined up at Brototype forecourt!
@@ -157,21 +162,22 @@ export class World {
     placeOn(lm.northStationFrame, 'porsche', 6, 34, Math.PI, 0xdc141a, 1);
 
     // Kochi Water Metro Catamarans & Speedboats berthed at Waterfront Terminals
-    if (lm.highCourtWaterFrame) {
-      placeOn(lm.highCourtWaterFrame, 'water_metro', 12, 6.8, 0, 0x00a399, 0); // Water Metro at High Court Berth 1
-      placeOn(lm.highCourtWaterFrame, 'speedboat', 12, -6.8, 0, 0xdc141a, 0);  // Speedboat at High Court Berth 2
-    }
     if (lm.vyttilaWaterFrame) {
-      placeOn(lm.vyttilaWaterFrame, 'water_metro', 14, 6.2, 0, 0x00a399, 0); // Water Metro at Vyttila Hub river berth
-      placeOn(lm.vyttilaWaterFrame, 'speedboat', 14, -6.2, 0, 0x0077b6, 0);  // Speedboat at Vyttila Hub river berth
+      // Vyttila Mobility Hub river pontoon on the Kaniyampuzha
+      placeOn(lm.vyttilaWaterFrame, 'water_metro', -8, 6.9, Math.PI / 2, 0x00a399, 0); // Catamaran at North Berth facing upriver
+      placeOn(lm.vyttilaWaterFrame, 'speedboat', 8, 5.7, Math.PI / 2, 0x0077b6, 0);   // Speedboat at South Berth facing upriver
+    }
+    if (lm.highCourtWaterFrame) {
+      placeOn(lm.highCourtWaterFrame, 'water_metro', 6.8, 12.0, -Math.PI / 2, 0x00a399, 0); // Water Metro at High Court Berth 1
+      placeOn(lm.highCourtWaterFrame, 'speedboat', -6.8, 12.0, -Math.PI / 2, 0xdc141a, 0);  // Speedboat at High Court Berth 2
     }
     if (lm.kakkanadFrame) {
-      placeOn(lm.kakkanadFrame, 'water_metro', 20, 6.5, 0, 0x00a399, 0);     // Water Metro at Kakkanad Chittethukara berth
-      placeOn(lm.kakkanadFrame, 'speedboat', 20, -6.5, 0, 0xf5c312, 0);       // Speedboat at Kakkanad Chittethukara berth
+      placeOn(lm.kakkanadFrame, 'water_metro', 6.5, 20.0, Math.PI / 2, 0x00a399, 0);     // Water Metro at Kakkanad Chittethukara berth
+      placeOn(lm.kakkanadFrame, 'speedboat', -6.5, 20.0, Math.PI / 2, 0xf5c312, 0);       // Speedboat at Kakkanad Chittethukara berth
     }
     if (lm.bolgattyFrame) {
-      placeOn(lm.bolgattyFrame, 'water_metro', 18, 6.0, 0, 0x00a399, 0);     // Water Metro at Bolgatty Island berth
-      placeOn(lm.bolgattyFrame, 'speedboat', 18, -6.0, 0, 0xdc141a, 0);       // Speedboat at Bolgatty Island berth
+      placeOn(lm.bolgattyFrame, 'water_metro', 6.0, 18.0, -Math.PI / 2, 0x00a399, 0);     // Water Metro at Bolgatty Island berth
+      placeOn(lm.bolgattyFrame, 'speedboat', -6.0, 18.0, -Math.PI / 2, 0xdc141a, 0);       // Speedboat at Bolgatty Island berth
     }
 
     vm.setParking(this.city.parking, 0.42 * (this.quality.parked ?? 1));

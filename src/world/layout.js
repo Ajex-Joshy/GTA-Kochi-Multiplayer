@@ -306,7 +306,7 @@ export const WATER = {
     // Western harbour basin (Marine Drive, High Court jetty, Bolgatty Island channel, Vypeen channel).
     [P(-2400, 120), P(-1600, 120), P(-1590, 320), P(-1600, 450), P(-1610, 780), P(-2400, 780)],
     // Kaniyampuzha beside the Mobility Hub.
-    [P(392, 330), P(440, 250), P(452, 90), P(430, -40), P(470, -150), P(560, -215), P(1100, -270), P(1100, -120), P(560, -95), P(520, 40), P(540, 250), P(500, 360)],
+    [P(392, 330), P(440, 250), P(414, 185), P(412, 125), P(452, 90), P(430, -40), P(470, -150), P(560, -215), P(1100, -270), P(1100, -120), P(560, -95), P(520, 40), P(540, 250), P(500, 360)],
     // Kakkanad Chittethukara Water Metro terminal basin.
     [P(1360, 850), P(1520, 850), P(1520, 990), P(1360, 990)],
   ],
@@ -320,7 +320,7 @@ export const WATER = {
     // Western harbour deep channel (connecting south backwaters to High Court & Bolgatty).
     { pts: [P(-1780, -400), P(-1740, -100), P(-1700, 180), P(-1760, 420), P(-1840, 650)], width: 150 },
     // Kaniyampuzha / Kadambrayar river waterway (Vyttila Hub to Kakkanad Chittethukara terminal).
-    { pts: [P(480, 200), P(640, 340), P(820, 480), P(1020, 620), P(1220, 760), P(1380, 890), P(1440, 920)], width: 85 },
+    { pts: [P(424, 156), P(480, 200), P(640, 340), P(820, 480), P(1020, 620), P(1220, 760), P(1380, 890), P(1440, 920)], width: 85 },
   ],
 };
 
@@ -330,6 +330,7 @@ export const LANDMARKS = {
   forum: { p: P(-78, -652), rot: 0, name: 'Forum Kochi' },
   stadium: { p: P(-612, 582), rot: 0, name: 'JLN Stadium' },
   hub: { p: P(250, 150), rot: -Math.PI / 2, name: 'Vyttila Mobility Hub' },
+  vyttila_terminal: { p: P(420, 156), rot: 0, name: 'Vyttila Water Metro' },
   brototype: { p: P(212, -768), rot: -Math.PI / 2, name: 'Brototype' },
   crowne: { p: P(150, -945), rot: Math.PI, name: 'Crowne Plaza' },
   oberon: { p: P(-142, 1118), rot: 0, name: 'Oberon Mall' },
@@ -353,6 +354,7 @@ export const RESERVED = [
   { c: P(-345, 1840), hx: 45, hz: 45, rot: 0, tag: 'marriott' },
   { c: P(-78, -652), hx: 78, hz: 62, rot: 0, tag: 'forum' },
   { c: P(250, 150), hx: 118, hz: 135, rot: 0, tag: 'hub' },
+  { c: P(420, 156), hx: 45, hz: 40, rot: 0, tag: 'vyttila_terminal' },
   { c: P(212, -768), hx: 26, hz: 22, rot: 0.26, tag: 'brototype' },
   { c: P(150, -945), hx: 55, hz: 55, rot: 0, tag: 'crowne' },
   { c: P(-142, 1118), hx: 45, hz: 36, rot: 0, tag: 'oberon' },

@@ -142,8 +142,13 @@ export class Vehicle {
         }
       }
 
-      const waterDrag = (spec.hydroDrag ?? 0.003) * vf * vf + (0.2 + (this.type === 'water_metro' ? 0.35 : 0.15)) * Math.abs(vf);
-      const resist = (waterDrag + (handbrake ? 6.0 : 0)) * dt;
+      // Planing stepped-hull dynamics: as the boat climbs on plane, hydrodynamic lift cuts drag by up to 78%
+      const isPlaning = this.type === 'speedboat' && speedAbs > 8.0;
+      const planingFactor = isPlaning ? lerp(1.0, 0.22, saturate((speedAbs - 8.0) / 22.0)) : 1.0;
+      const baseHydroDrag = (spec.hydroDrag ?? 0.003) * planingFactor;
+      const linearDrag = (0.12 + (this.type === 'water_metro' ? 0.35 : 0.04 * planingFactor)) * Math.abs(vf);
+      const waterDrag = baseHydroDrag * vf * vf + linearDrag;
+      const resist = (waterDrag + (handbrake ? 8.0 : 0)) * dt;
       vf += a * dt;
       if (Math.abs(vf) <= resist && throttle === 0) vf = 0;
       else vf -= Math.sign(vf) * Math.min(Math.abs(vf), resist);
@@ -155,7 +160,7 @@ export class Vehicle {
       let yawRate = (vf / spec.wheelbase) * Math.tan(this.steer);
       // Low-speed pod thruster turning
       if (speedAbs < 1.8 && Math.abs(steerIn) > 0.05 && Math.abs(throttle) > 0.02) {
-        yawRate += steerIn * 0.45 * Math.sign(throttle || 1);
+        yawRate += steerIn * 0.55 * Math.sign(throttle || 1);
       }
       this.yawRate = yawRate;
       this.heading += yawRate * dt;
@@ -169,7 +174,7 @@ export class Vehicle {
       const nlz = -nfx;
       vf = wx * nfx + wz * nfz;
       vl = wx * nlx + wz * nlz;
-      const boatLatGrip = this.type === 'water_metro' ? 11.5 : 7.0;
+      const boatLatGrip = this.type === 'water_metro' ? 11.5 : 9.5;
       vl *= Math.exp(-boatLatGrip * dt);
       this.vf = vf;
       this.vl = vl;
@@ -198,31 +203,35 @@ export class Vehicle {
         }
       }
 
-      // 5. Water Surface Tracking & Buoyancy Heave
+      // 5. Water Surface Tracking & Dynamic Planing Lift
       const tSec = performance.now() * 0.001;
       const wave = Math.sin(this.pos.x * 0.05 + tSec * 2.2) * 0.06 + Math.cos(this.pos.z * 0.05 + tSec * 1.8) * 0.04;
-      const draft = this.type === 'water_metro' ? -0.22 : -0.12;
-      const planingLift = this.type === 'speedboat' ? saturate(speedAbs / 14.0) * 0.22 : 0;
-      const targetY = -0.9 + draft + wave + planingLift;
+      const draft = this.type === 'water_metro' ? -0.22 : -0.10;
+      // High-speed stepped hull lift & wave skimming
+      const planingLift = this.type === 'speedboat' ? saturate(speedAbs / 16.0) * 0.28 : 0;
+      const hullChop = this.type === 'speedboat' && speedAbs > 12.0 ? Math.sin(tSec * 26.0) * 0.02 * saturate(speedAbs / 35.0) : 0;
+      const targetY = -0.9 + draft + wave + planingLift + hullChop;
       this.pos.y = damp(this.pos.y, targetY, 14, dt);
       this.airborne = false;
       this.vy = 0;
 
       // 6. Inward Banking on Turns & Planing Bow Trim
-      const bankCoeff = this.type === 'speedboat' ? -0.024 : -0.010;
-      const targetRoll = clamp(vf * this.yawRate * bankCoeff, -0.26, 0.26);
-      const bowRise = this.type === 'speedboat' ? clamp(a * 0.012 + saturate(speedAbs / 15.0) * 0.08, -0.04, 0.14) : clamp(a * 0.004, -0.02, 0.04);
+      const bankCoeff = this.type === 'speedboat' ? -0.028 : -0.010;
+      const targetRoll = clamp(vf * this.yawRate * bankCoeff, -0.34, 0.34);
+      const bowRise = this.type === 'speedboat'
+        ? clamp(a * 0.014 + saturate(speedAbs / 14.0) * 0.09 - saturate((speedAbs - 35.0) / 25.0) * 0.04, -0.03, 0.16)
+        : clamp(a * 0.004, -0.02, 0.04);
       const wavePitch = Math.cos(this.pos.z * 0.05 + tSec * 2.0) * 0.03;
       this.pitch = damp(this.pitch, bowRise + wavePitch, 8, dt);
-      this.roll = damp(this.roll, targetRoll, 8, dt);
+      this.roll = damp(this.roll, targetRoll, 10, dt);
       this.bodyPitch = this.pitch;
       this.bodyRoll = this.roll;
       this.accel = a;
       this.brakeLight = damp(this.brakeLight, braking ? 1 : 0, 18, dt);
 
-      // 7. Dynamic Water Foam Wake & Bow Spray FX
+      // 7. Dynamic Water Foam Wake & Lateral Bow Spray FX
       if (this.game.waterWakeFX && speedAbs > 0.6) {
-        this.game.waterWakeFX.addWake(this.pos.x, this.pos.y, this.pos.z, this.heading, vf, this.radius, this.type);
+        this.game.waterWakeFX.addWake(this.pos.x, this.pos.y, this.pos.z, this.heading, vf, this.radius, this.type, this.yawRate, this.steer);
       }
 
       this.sync();
