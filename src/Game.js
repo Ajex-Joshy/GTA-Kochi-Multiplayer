@@ -144,11 +144,11 @@ export class Game {
     document.getElementById('hud').classList.remove('hidden');
     const startBtn = document.getElementById('start');
     const loading = document.getElementById('loading');
-    const begin = () => {
+    const begin = (lock = true) => {
       loading.classList.add('fade');
       this.audio.start();
       this.audio.resume();
-      this.input.requestLock();
+      if (lock) this.input.requestLock();
       setTimeout(() => loading.remove(), 900);
     };
     if (this.params.has('autostart')) begin();
@@ -158,12 +158,12 @@ export class Game {
       if (startMp) {
         startMp.classList.remove('hidden');
         startMp.addEventListener('click', () => {
-          begin();
+          begin(false);
           this.multiplayerUI?.openModal();
         }, { once: true });
       }
       status.textContent = 'Kundannoor · outside Brototype';
-      startBtn.addEventListener('click', begin, { once: true });
+      startBtn.addEventListener('click', () => begin(true), { once: true });
     }
   }
 
