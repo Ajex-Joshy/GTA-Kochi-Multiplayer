@@ -213,22 +213,27 @@ export class MultiplayerUI {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Creating Room...';
 
-      const res = await this.network.createRoom({
-        roomName,
-        password,
-        playerName: driverName,
-        vehicleType,
-      });
+      try {
+        const res = await this.network.createRoom({
+          roomName,
+          password,
+          playerName: driverName,
+          vehicleType,
+        });
 
-      submitBtn.disabled = false;
-      submitBtn.textContent = '🚀 CREATE & ENTER ROOM';
-
-      if (res.success) {
-        this.closeModal();
-        this._applyPlayerCar(res.startingVehicle || vehicleType);
-      } else {
-        errorEl.textContent = res.error || 'Failed to create room';
+        if (res.success) {
+          this.closeModal();
+          this._applyPlayerCar(res.startingVehicle || vehicleType);
+        } else {
+          errorEl.textContent = res.error || 'Failed to create room';
+          errorEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorEl.textContent = 'Error: ' + (err.message || 'Failed to create room');
         errorEl.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🚀 CREATE & ENTER ROOM';
       }
     });
 
@@ -301,13 +306,16 @@ export class MultiplayerUI {
   }
 
   _setupNetworkListeners() {
-    const updateServerStatus = (connected, detail) => {
+    const updateServerStatus = (connected, statusState, detail) => {
       const dot = document.getElementById('mp-server-dot');
       const text = document.getElementById('mp-server-status-text');
       if (dot && text) {
         if (connected) {
           dot.className = 'mp-server-dot green';
           text.textContent = `Online (${this.network.serverUrl || 'local'})`;
+        } else if (statusState === 'reconnecting') {
+          dot.className = 'mp-server-dot yellow';
+          text.textContent = detail || 'Reconnecting...';
         } else {
           dot.className = 'mp-server-dot red';
           text.textContent = detail ? `Offline: ${detail}` : 'Not connected to server';
@@ -318,20 +326,46 @@ export class MultiplayerUI {
     if (this.network.connected) {
       updateServerStatus(true);
     } else {
-      updateServerStatus(false, 'Connecting...');
+      updateServerStatus(false, 'offline', 'Connecting...');
     }
 
     this.network.on('connected', (data) => {
-      updateServerStatus(true, data?.url);
+      updateServerStatus(true, 'online', data?.url);
       document.getElementById('mp-create-error')?.classList.add('hidden');
     });
 
     this.network.on('connect_error', () => {
-      updateServerStatus(false, 'Cannot reach server');
+      if (this.network.activeRoomSession) {
+        updateServerStatus(false, 'reconnecting', 'Reconnecting to server...');
+      } else {
+        updateServerStatus(false, 'offline', 'Cannot reach server');
+      }
     });
 
-    this.network.on('disconnected', () => {
-      updateServerStatus(false, 'Disconnected');
+    this.network.on('disconnected', (data) => {
+      if (data?.willRejoin) {
+        updateServerStatus(false, 'reconnecting', 'Reconnecting to room...');
+        this.game.hud?.toast('⚠️ Connection lost. Reconnecting...');
+      } else {
+        updateServerStatus(false, 'offline', 'Disconnected');
+      }
+    });
+
+    this.network.on('room_rejoining', (session) => {
+      updateServerStatus(false, 'reconnecting', `Rejoining ${session.roomName}...`);
+    });
+
+    this.network.on('room_rejoined', (data) => {
+      updateServerStatus(true);
+      this.game.hud?.toast('✅ Reconnected to room!');
+      this._updatePlayerCount(data.players?.length || 1);
+      const roomNameEl = document.getElementById('mp-hud-room-name');
+      if (roomNameEl) roomNameEl.textContent = `ROOM: ${data.roomName}`;
+      this.addChatMessage({
+        senderName: 'SYSTEM',
+        message: 'Reconnected to room successfully.',
+        isSystem: true,
+      });
     });
 
     this.network.on('rooms_list', (rooms) => {
@@ -368,6 +402,25 @@ export class MultiplayerUI {
         message: `${player.name} joined the room`,
         isSystem: true,
       });
+    });
+
+    this.network.on('player_reconnected', (player) => {
+      this._updatePlayerCount();
+      this.addChatMessage({
+        senderName: 'SYSTEM',
+        message: `${player.name} reconnected`,
+        isSystem: true,
+      });
+    });
+
+    this.network.on('player_status_change', (data) => {
+      if (data.disconnected) {
+        this.addChatMessage({
+          senderName: 'SYSTEM',
+          message: `${data.name} connection dropped (reconnecting...)`,
+          isSystem: true,
+        });
+      }
     });
 
     this.network.on('player_left', (data) => {
@@ -466,22 +519,27 @@ export class MultiplayerUI {
         btnConfirm.disabled = true;
         btnConfirm.textContent = 'Joining...';
 
-        const res = await this.network.joinRoom({
-          roomName: room.name,
-          password,
-          playerName: driverName,
-        });
+        try {
+          const res = await this.network.joinRoom({
+            roomName: room.name,
+            password,
+            playerName: driverName,
+          });
 
-        btnConfirm.disabled = false;
-        btnConfirm.textContent = 'Join Room';
-
-        if (res.success) {
-          dialog.classList.add('hidden');
-          this.closeModal();
-          this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
-        } else {
-          dialogError.textContent = res.error || 'Failed to join';
+          if (res.success) {
+            dialog.classList.add('hidden');
+            this.closeModal();
+            this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
+          } else {
+            dialogError.textContent = res.error || 'Failed to join';
+            dialogError.classList.remove('hidden');
+          }
+        } catch (err) {
+          dialogError.textContent = 'Error: ' + (err.message || 'Failed to join');
           dialogError.classList.remove('hidden');
+        } finally {
+          btnConfirm.disabled = false;
+          btnConfirm.textContent = 'Join Room';
         }
       };
 
@@ -493,6 +551,12 @@ export class MultiplayerUI {
       };
     } else {
       // Direct join
+      const joinBtn = document.querySelector(`.mp-btn-join[data-room="${room.name}"]`);
+      if (joinBtn) {
+        joinBtn.disabled = true;
+        joinBtn.textContent = 'Joining...';
+      }
+
       this.network
         .joinRoom({
           roomName: room.name,
@@ -505,6 +569,15 @@ export class MultiplayerUI {
             this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
           } else {
             alert(res.error || 'Failed to join room');
+          }
+        })
+        .catch((err) => {
+          alert('Join error: ' + (err.message || 'Unknown network error'));
+        })
+        .finally(() => {
+          if (joinBtn) {
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'JOIN ROOM';
           }
         });
     }
@@ -543,7 +616,19 @@ export class MultiplayerUI {
     countEl.textContent = `${count} ${count === 1 ? 'Driver' : 'Drivers'}`;
   }
 
+  exitGameLock() {
+    try {
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+      this.game.input?.exitLock?.();
+    } catch {
+      /* pointer lock optional */
+    }
+  }
+
   focusChat() {
+    this.exitGameLock();
     const chatInput = document.getElementById('mp-chat-input');
     if (chatInput) {
       chatInput.focus();
@@ -574,6 +659,7 @@ export class MultiplayerUI {
   }
 
   openModal() {
+    this.exitGameLock();
     document.getElementById('mp-modal')?.classList.remove('hidden');
     this.network.refreshRooms();
   }

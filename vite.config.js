@@ -9,6 +9,8 @@ function multiplayerPlugin() {
       if (server.httpServer) {
         const io = new Server(server.httpServer, {
           cors: { origin: '*' },
+          pingInterval: 10000,
+          pingTimeout: 20000,
         });
         setupMultiplayerServer(io);
         console.log('[Multiplayer] Attached Socket.IO to Vite Dev Server');

@@ -139,6 +139,8 @@ export class RemotePlayer {
   }
 
   receiveUpdate(data) {
+    if (!data || !Number.isFinite(data.x) || !Number.isFinite(data.z)) return;
+
     if (data.name && data.name !== this.name) {
       this.name = data.name;
       this._updateNametagText();
@@ -161,16 +163,20 @@ export class RemotePlayer {
     }
 
     // Set targets for interpolation
-    this.targetPos.set(data.x || 0, data.y || 0, data.z || 0);
-    this.targetHeading = data.heading || 0;
-    this.targetPitch = data.pitch || 0;
-    this.targetRoll = data.roll || 0;
-    this.targetSteer = data.steer || 0;
-    this.targetSpeed = data.speed || 0;
-    this.brakeLight = data.brakeLight || 0;
+    this.targetPos.set(
+      Number.isFinite(data.x) ? data.x : 0,
+      Number.isFinite(data.y) ? data.y : 0,
+      Number.isFinite(data.z) ? data.z : 0,
+    );
+    this.targetHeading = Number.isFinite(data.heading) ? data.heading : 0;
+    this.targetPitch = Number.isFinite(data.pitch) ? data.pitch : 0;
+    this.targetRoll = Number.isFinite(data.roll) ? data.roll : 0;
+    this.targetSteer = Number.isFinite(data.steer) ? data.steer : 0;
+    this.targetSpeed = Number.isFinite(data.speed) ? data.speed : 0;
+    this.brakeLight = Number.isFinite(data.brakeLight) ? data.brakeLight : 0;
     this.illumination = !!data.illumination;
 
-    if (data.deform) {
+    if (data.deform && typeof data.deform === 'object') {
       Object.assign(this.deform, data.deform);
     }
 
@@ -183,23 +189,27 @@ export class RemotePlayer {
 
   _updateNametagText() {
     if (!this.nametag) return;
-    const canvas = this.nametag.material.map.image;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 256, 64);
-    ctx.fillStyle = 'rgba(12, 16, 24, 0.82)';
-    ctx.strokeStyle = '#00e5ff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(8, 8, 240, 48, 20);
-    ctx.fill();
-    ctx.stroke();
+    try {
+      const canvas = this.nametag.material.map.image;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 256, 64);
+      ctx.fillStyle = 'rgba(12, 16, 24, 0.82)';
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 20);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(this.name, 128, 32);
-    this.nametag.material.map.needsUpdate = true;
+      ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(this.name, 128, 32);
+      this.nametag.material.map.needsUpdate = true;
+    } catch {
+      /* ignore */
+    }
   }
 
   playHorn() {
@@ -213,6 +223,8 @@ export class RemotePlayer {
   }
 
   update(dt) {
+    if (!dt || !Number.isFinite(dt)) return;
+
     // Hermite/exponential damping towards target state
     const posRate = 18;
     this.pos.x = damp(this.pos.x, this.targetPos.x, posRate, dt);
@@ -245,7 +257,8 @@ export class RemotePlayer {
       this.visual.setLights(this.brakeLight, this.illumination ? 2.5 : 1.0);
 
       if (this.activeWing) {
-        this.activeWing.update(dt, this.speed, this.brakeLight);
+        const kmh = Math.abs(this.speed) * 3.6;
+        this.activeWing.update(dt, kmh, this.brakeLight);
         this.activeWing.sync(this.pos.x, this.pos.y, this.pos.z, this.heading, this.pitch, this.roll);
       }
     } else if (this.character) {

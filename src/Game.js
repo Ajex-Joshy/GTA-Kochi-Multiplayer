@@ -205,7 +205,11 @@ export class Game {
       player.update(dt, input, this.cameraController.moveYaw);
       this._checkExits(dt);
       this.vehicleManager.update(dt, player.pos);
-      this.remoteEntities?.update(dt);
+      try {
+        this.remoteEntities?.update(dt);
+      } catch (err) {
+        console.error('[Multiplayer] Loop error in remoteEntities.update:', err);
+      }
       this.traffic?.update(dt, player.pos);
       this.pedestrians?.update(dt, player.pos);
       if (!this.debugView) this.cameraController.update(dt, input);

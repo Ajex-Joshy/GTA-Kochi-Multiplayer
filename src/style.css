@@ -1606,6 +1606,11 @@ kbd {
   background: #00ff88;
   box-shadow: 0 0 8px #00ff88;
 }
+.mp-server-dot.yellow {
+  background: #ffd700;
+  box-shadow: 0 0 8px #ffd700;
+  animation: mpPulse 1.2s infinite ease-in-out;
+}
 .mp-server-dot.red {
   background: #ff3366;
   box-shadow: 0 0 8px #ff3366;
