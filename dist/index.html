@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kochi — Miniature Open World</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌴</text></svg>" />
+    <script type="module" crossorigin src="/assets/index-BAujcR_M.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CZLcRiNS.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hidden">
+      <!-- Top Speed Record Display at Top Center -->
+      <div id="top-speed-record" class="top-record-container">
+        <div class="top-record-badge">
+          <span class="record-icon">🏆</span>
+          <span class="record-label">TOP SPEED RECORD</span>
+        </div>
+        <div class="top-record-stats">
+          <span id="record-car-name" class="record-car">BUGATTI CHIRON</span>
+          <span id="record-speed-val" class="record-speed">421 <small>KM/H</small></span>
+        </div>
+        <div id="record-alert" class="record-flash hidden">⚡ NEW TOP SPEED RECORD! ⚡</div>
+        <button id="btn-start-race" class="race-launch-btn">🏁 START SPEED RACE [X]</button>
+      </div>
+
+      <!-- Active Race HUD Panel -->
+      <div id="race-active-hud" class="race-active-panel hidden">
+        <div class="race-panel-header">
+          <span class="race-flag">🏁</span>
+          <span class="race-title">SPEED RUN ACTIVE</span>
+          <span class="race-warning">⚠️ HEAVY HIT = RACE OVER</span>
+        </div>
+        <div class="race-panel-stats">
+          <div class="race-stat-col">
+            <span class="race-stat-label">TIME</span>
+            <span id="race-time-val" class="race-stat-value">00:00.0</span>
+          </div>
+          <div class="race-stat-col race-stat-highlight">
+            <span class="race-stat-label">THIS RACE TOP SPEED</span>
+            <span id="race-top-speed-val" class="race-stat-value">0 <small>KM/H</small></span>
+          </div>
+          <div class="race-stat-col">
+            <span class="race-stat-label">RECORD TO BEAT</span>
+            <span id="race-record-target" class="race-stat-value">421 <small>KM/H</small></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Overlay -->
+      <div id="race-countdown" class="race-countdown-overlay hidden">
+        <div id="countdown-text" class="countdown-text">3</div>
+        <div id="countdown-sub" class="countdown-sub">GET READY!</div>
+      </div>
+
+      <!-- Heavy Impact Screen Flash Overlay -->
+      <div id="impact-flash" class="impact-flash-overlay hidden"></div>
+
+      <div id="zone">
+        <div id="zone-ml"></div>
+        <div id="zone-en"></div>
+        <div id="zone-road"></div>
+      </div>
+
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="220" height="220"></canvas>
+        <div id="compass">N</div>
+      </div>
+
+      <!-- Bugatti Launch Control Catapult HUD -->
+      <div id="launch-control-hud" class="launch-control-hud hidden">
+        <div class="launch-badge">⚡ BUGATTI W16 LAUNCH CONTROL ARMED ⚡</div>
+        <div class="launch-meter">
+          <div id="launch-meter-fill" class="launch-meter-fill"></div>
+        </div>
+        <div class="launch-inst">FLOOR THROTTLE & RELEASE BRAKE TO CATAPULT!</div>
+      </div>
+
+      <div id="speedo" class="hidden">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <path id="speedo-track" d="M 36 150 A 80 80 0 1 1 164 150" />
+          <path id="speedo-fill" d="M 36 150 A 80 80 0 1 1 164 150" />
+        </svg>
+        <div id="speed-value">0</div>
+        <div id="speed-unit">km/h</div>
+        <div id="gear">D</div>
+        <div id="vehicle-name"></div>
+        <div id="active-wing-status" class="active-wing-badge hidden">🪽 WING: STOWED</div>
+        <div id="tcs-status" class="tcs-badge hidden">🛡️ TCS: SPORT</div>
+        <div class="speedo-actions">
+          <button id="btn-camera" class="camera-toggle" title="Switch Camera View (C)">📷 Chase Cam [C]</button>
+          <button id="btn-tcs" class="tcs-toggle" title="Toggle Traction Control (K)">🛡️ TCS: SPORT [K]</button>
+          <button id="btn-illumination" class="illumination-toggle" title="Toggle DJ Illumination (L)">✨ DJ Illumination [L]</button>
+        </div>
+      </div>
+
+      <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text">Enter vehicle</span></div>
+      <div id="toast" class="hidden"></div>
+
+      <div id="controls">
+        <div class="controls-title">Controls <span>· <kbd>F1</kbd> hide</span></div>
+        <div id="controls-foot" class="controls-grid">
+          <kbd>W A S D</kbd><span>Move</span>
+          <kbd>Shift</kbd><span>Run</span>
+          <kbd>Space</kbd><span>Jump</span>
+          <kbd>Mouse</kbd><span>Look</span>
+          <kbd>C</kbd><span>1st / 3rd Person</span>
+          <kbd>E</kbd><span>Enter vehicle</span>
+        </div>
+        <div id="controls-drive" class="controls-grid hidden">
+          <kbd>W</kbd><span>Accelerate (or RT)</span>
+          <kbd>S</kbd><span>Brake / Airbrake (or LT)</span>
+          <kbd>A D</kbd><span>Steer (Dual-rate / Stick)</span>
+          <kbd>Space</kbd><span>Handbrake / Drift</span>
+          <kbd>W + S</kbd><span>Launch Control (at stop)</span>
+          <kbd>K</kbd><span>TCS: Sport ⇄ Pro Drift</span>
+          <kbd>C</kbd><span>Camera view (or B)</span>
+          <kbd>H</kbd><span>Horn (or RB)</span>
+          <kbd>L</kbd><span>DJ Illumination</span>
+          <kbd>Q</kbd><span>Radio FM</span>
+          <kbd>R</kbd><span>Reset vehicle</span>
+          <kbd>X</kbd><span>Speed Race (or X)</span>
+          <kbd>E</kbd><span>Exit vehicle (or Y)</span>
+        </div>
+        <div class="controls-grid controls-extra">
+          <kbd>M</kbd><span>Big map</span>
+          <kbd>T</kbd><span>Fast travel</span>
+          <kbd>X</kbd><span>Speed Race</span>
+        </div>
+      </div>
+
+      <div id="fps"></div>
+    </div>
+
+    <!-- Race Over Summary Modal -->
+    <div id="race-modal" class="race-modal-overlay hidden">
+      <div class="race-modal-card">
+        <div class="race-modal-header">
+          <div class="race-modal-badge">💥 HEAVY IMPACT DETECTED!</div>
+          <h2 class="race-modal-title">RACE FINISHED</h2>
+        </div>
+
+        <div id="race-new-record-banner" class="race-new-record-banner hidden">
+          🏆 NEW ALL-TIME SPEED RECORD SET! 🏆
+        </div>
+
+        <div class="race-results-grid">
+          <div class="result-box result-highlight">
+            <div class="result-label">THIS RACE TOP SPEED</div>
+            <div id="res-race-top" class="result-val">0 <small>KM/H</small></div>
+          </div>
+          <div class="result-box result-alltime">
+            <div class="result-label">ACHIEVED HIGHEST TOP SPEED</div>
+            <div id="res-alltime-top" class="result-val">421 <small>KM/H</small></div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">TIME SURVIVED</div>
+            <div id="res-race-time" class="result-val">00:00.00</div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">VEHICLE</div>
+            <div id="res-race-car" class="result-val">Bugatti Chiron</div>
+          </div>
+        </div>
+
+        <div class="race-modal-actions">
+          <button id="btn-race-again" class="btn-race-action btn-race-primary">🏁 RACE AGAIN [X]</button>
+          <button id="btn-race-close" class="btn-race-action btn-race-secondary">✕ CLOSE [Esc]</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bigmap" class="hidden">
+      <canvas id="bigmap-canvas"></canvas>
+      <div id="bigmap-hint">Click a landmark to fast travel · <kbd>M</kbd> / <kbd>Esc</kbd> to close</div>
+    </div>
+
+    <div id="loading">
+      <div class="loading-inner">
+        <div class="loading-ml">കൊച്ചി</div>
+        <div class="loading-title">KOCHI</div>
+        <div class="loading-sub">Miniature Open World · Kundannoor — Vyttila — Kaloor — Edappally</div>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <div id="loading-status">Loading…</div>
+        <div class="start-actions">
+          <button id="start" class="hidden">Click to play</button>
+          <button id="start-mp" class="hidden mp-start-btn">🌐 Multiplayer Rooms</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
