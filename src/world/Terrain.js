@@ -47,6 +47,19 @@ export class Terrain {
       }
       return { ...c, minX, maxX, minZ, maxZ };
     });
+    const islands = (WATER.islands || []).map((poly) => {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const p of poly) {
+        minX = Math.min(minX, p[0]);
+        maxX = Math.max(maxX, p[0]);
+        minZ = Math.min(minZ, p[1]);
+        maxZ = Math.max(maxZ, p[1]);
+      }
+      return { poly, minX, maxX, minZ, maxZ };
+    });
     const FAR = 40;
     for (let j = 0; j < this.nz; j++) {
       const z = this.minZ + j * CELL;
@@ -61,6 +74,12 @@ export class Terrain {
           const pad = FAR + c.width;
           if (x < c.minX - pad || x > c.maxX + pad || z < c.minZ - pad || z > c.maxZ + pad) continue;
           d = Math.min(d, distToPolyline(x, z, c.pts) - c.width / 2);
+        }
+        for (const isl of islands) {
+          const pad = FAR;
+          if (x < isl.minX - pad || x > isl.maxX + pad || z < isl.minZ - pad || z > isl.maxZ + pad) continue;
+          const islDist = -signedDistPolygon(x, z, isl.poly);
+          d = Math.max(d, islDist);
         }
         this.sdf[j * this.nx + i] = clamp(d, -FAR, FAR);
       }

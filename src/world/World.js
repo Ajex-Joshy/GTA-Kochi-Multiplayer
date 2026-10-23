@@ -168,16 +168,20 @@ export class World {
       placeOn(lm.vyttilaWaterFrame, 'speedboat', 8, 5.7, Math.PI / 2, 0x0077b6, 0);   // Speedboat at South Berth facing upriver
     }
     if (lm.highCourtWaterFrame) {
-      placeOn(lm.highCourtWaterFrame, 'water_metro', 6.8, 12.0, -Math.PI / 2, 0x00a399, 0); // Water Metro at High Court Berth 1
-      placeOn(lm.highCourtWaterFrame, 'speedboat', -6.8, 12.0, -Math.PI / 2, 0xdc141a, 0);  // Speedboat at High Court Berth 2
+      placeOn(lm.highCourtWaterFrame, 'water_metro', 3.0, 6.45, 0, 0x00a399, 0); // Water Metro at High Court Berth 1
+      placeOn(lm.highCourtWaterFrame, 'speedboat', 21.0, 5.6, 0, 0xdc141a, 0);   // Speedboat at High Court Berth 2
     }
     if (lm.kakkanadFrame) {
-      placeOn(lm.kakkanadFrame, 'water_metro', 6.5, 20.0, Math.PI / 2, 0x00a399, 0);     // Water Metro at Kakkanad Chittethukara berth
-      placeOn(lm.kakkanadFrame, 'speedboat', -6.5, 20.0, Math.PI / 2, 0xf5c312, 0);       // Speedboat at Kakkanad Chittethukara berth
+      placeOn(lm.kakkanadFrame, 'water_metro', 12.0, 6.3, 0, 0x00a399, 0);      // Water Metro at Kakkanad Chittethukara berth
+      placeOn(lm.kakkanadFrame, 'speedboat', 28.0, 5.5, 0, 0xf5c312, 0);        // Speedboat at Kakkanad Chittethukara berth
     }
     if (lm.bolgattyFrame) {
-      placeOn(lm.bolgattyFrame, 'water_metro', 6.0, 18.0, -Math.PI / 2, 0x00a399, 0);     // Water Metro at Bolgatty Island berth
-      placeOn(lm.bolgattyFrame, 'speedboat', -6.0, 18.0, -Math.PI / 2, 0xdc141a, 0);       // Speedboat at Bolgatty Island berth
+      placeOn(lm.bolgattyFrame, 'water_metro', 11.0, 5.95, 0, 0x00a399, 0);      // Water Metro at Bolgatty Island berth
+      placeOn(lm.bolgattyFrame, 'speedboat', 25.0, 5.2, 0, 0xdc141a, 0);        // Speedboat at Bolgatty Island berth
+    }
+    if (lm.bolgattyPalaceFrame) {
+      placeOn(lm.bolgattyPalaceFrame, 'porsche', 12.0, 18.0, 0, 0x1e3a8a, 2);   // Royal Porsche at Bolgatty Palace
+      placeOn(lm.bolgattyPalaceFrame, 'defender', 16.0, 18.0, 0, 0x374151, 1);  // Luxury Defender at Bolgatty Palace
     }
 
     vm.setParking(this.city.parking, 0.42 * (this.quality.parked ?? 1));

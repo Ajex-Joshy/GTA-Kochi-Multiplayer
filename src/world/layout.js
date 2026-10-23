@@ -106,7 +106,11 @@ export const NODES = {
   KL: { p: P(-960, 620), name: 'Kaloor Jn', signal: true },
   W_EDGE_N: { p: P(-1540, 395), name: 'High Court Jn', signal: true },
   HC_TERM: { p: P(-1580, 410), name: 'High Court Terminal Gate' },
-  W_EDGE_GOSHREE: { p: P(-1750, 480), exit: true, toward: 'Goshree Bridges · Bolgatty · Vypeen' },
+  W_EDGE_GOSHREE: { p: P(-1750, 480), name: 'Goshree 1st Bridge Mainland Ramp' },
+  BOLGATTY_JN: { p: P(-1840, 500), name: 'Goshree Bolgatty Jn', signal: true },
+  BOLGATTY_PALACE: { p: P(-1910, 390), name: 'Bolgatty Palace & Gardens' },
+  BOLGATTY_JETTY: { p: P(-1870, 520), name: 'Bolgatty Water Metro Terminal' },
+  BOLGATTY_NORTH: { p: P(-1900, 620), name: 'Bolgatty North Boulevard' },
   // --- Kaloor - Kadavanthra / SA Road ---------------------------------------------------
   KD: { p: P(-840, -40), name: 'Kadavanthra Jn', signal: true },
   W_EDGE_S: { p: P(-1560, -127), exit: true, toward: 'Ernakulam South' },
@@ -233,6 +237,11 @@ export const EDGES = [
   },
   { id: 'HC_RD', a: 'W_EDGE_N', b: 'HC_TERM', cls: 'street', name: 'Marine Drive Waterfront Way', via: [P(-1560, 405)] },
   { id: 'GOSHREE_RD', a: 'W_EDGE_N', b: 'W_EDGE_GOSHREE', cls: 'arterial', name: 'Goshree Bridge Road', via: [P(-1620, 430), P(-1680, 460)] },
+  { id: 'GOSHREE_BRIDGE_1', a: 'W_EDGE_GOSHREE', b: 'BOLGATTY_JN', cls: 'highway', name: 'Goshree 1st Bridge', via: [P(-1795, 490)] },
+  { id: 'BOLGATTY_JETTY_RD', a: 'BOLGATTY_JN', b: 'BOLGATTY_JETTY', cls: 'street', name: 'Water Metro Jetty Way' },
+  { id: 'BOLGATTY_NORTH_RD', a: 'BOLGATTY_JETTY', b: 'BOLGATTY_NORTH', cls: 'street', name: 'Bolgatty North Loop', via: [P(-1880, 580)] },
+  { id: 'BOLGATTY_PALACE_RD', a: 'BOLGATTY_NORTH', b: 'BOLGATTY_PALACE', cls: 'street', name: 'Bolgatty Heritage Drive', via: [P(-1930, 510)] },
+  { id: 'BOLGATTY_LOOP_RD', a: 'BOLGATTY_PALACE', b: 'BOLGATTY_JN', cls: 'street', name: 'Palace Link Way', via: [P(-1875, 440)] },
   { id: 'CIVIL_3', a: 'E_EDGE_C', b: 'KKD_SEAPORT', cls: 'arterial', name: 'Civil Line Road', via: [P(780, 940), P(920, 935)] },
   { id: 'SEAPORT_RD', a: 'KKD_SEAPORT', b: 'KKD_TERM', cls: 'arterial', name: 'Seaport-Airport Road', via: [P(1180, 925), P(1290, 922)] },
   { id: 'INFOPARK_EXPR', a: 'KKD_TERM', b: 'KKD_INFOPARK', cls: 'arterial', name: 'Infopark Expressway', via: [P(1450, 900)] },
@@ -310,17 +319,63 @@ export const WATER = {
     // Kakkanad Chittethukara Water Metro terminal basin.
     [P(1360, 850), P(1520, 850), P(1520, 990), P(1360, 990)],
   ],
+  islands: [
+    // Bolgatty Island in the Cochin Backwaters (dry ground surrounded by water)
+    [
+      P(-1920, 310), // South tip (near Bolgatty Palace)
+      P(-1860, 340), // South-east shore
+      P(-1835, 450), // East shore (Goshree Bridge touchdown)
+      P(-1850, 490), // East shore (Bolgatty Jn)
+      P(-1876, 520), // East quayside (Water Metro Gangway root)
+      P(-1870, 600), // North-east shore
+      P(-1890, 720), // North tip
+      P(-1950, 710), // North-west shore
+      P(-1965, 580), // West shore (facing Vallarpadam fairway)
+      P(-1960, 420), // South-west shore
+      P(-1940, 340), // South-west tip
+    ],
+  ],
   channels: [
     // Channel under the NH66 bridge south of Kundannoor (Nettoor side).
     { pts: [P(-60, -1180), P(90, -1165), P(260, -1200), P(1100, -1290)], width: 95 },
-    // Champakkara canal crossing NH66 between Kundannoor and Vyttila.
-    { pts: [P(-330, -700), P(-160, -470), P(20, -425), P(200, -440), P(360, -330), P(470, -170)], width: 34 },
+    // Champakkara canal connecting Western Backwaters to Vyttila Hub.
+    { pts: [P(-450, -720), P(-330, -700), P(-160, -470), P(20, -425), P(200, -440), P(360, -330), P(470, -170)], width: 42 },
     // Edappally canal north of Palarivattom.
     { pts: [P(-1800, 1100), P(-900, 1060), P(-640, 1010), P(-330, 1090), P(-120, 1060), P(140, 1120), P(1100, 1080)], width: 17 },
-    // Western harbour deep channel (connecting south backwaters to High Court & Bolgatty).
-    { pts: [P(-1780, -400), P(-1740, -100), P(-1700, 180), P(-1760, 420), P(-1840, 650)], width: 150 },
-    // Kaniyampuzha / Kadambrayar river waterway (Vyttila Hub to Kakkanad Chittethukara terminal).
-    { pts: [P(424, 156), P(480, 200), P(640, 340), P(820, 480), P(1020, 620), P(1220, 760), P(1380, 890), P(1440, 920)], width: 85 },
+    // Continuous Western harbour & Backwaters deep channel (Bolgatty -> High Court -> Marine Drive -> Thevara -> Kundannoor -> Champakkara Canal mouth).
+    {
+      pts: [
+        P(-1840, 680),
+        P(-1770, 520),
+        P(-1680, 400),
+        P(-1690, 240),
+        P(-1710, 80),
+        P(-1730, -100),
+        P(-1720, -300),
+        P(-1600, -460),
+        P(-1350, -580),
+        P(-950, -640),
+        P(-650, -680),
+        P(-450, -720),
+      ],
+      width: 120,
+    },
+    // Kaniyampuzha / Kadambrayar river waterway (Champakkara Canal junction -> Vyttila Hub -> Kakkanad Chittethukara terminal).
+    {
+      pts: [
+        P(470, -170),
+        P(440, 0),
+        P(424, 156),
+        P(480, 200),
+        P(640, 340),
+        P(820, 480),
+        P(1020, 620),
+        P(1220, 760),
+        P(1380, 890),
+        P(1440, 920),
+      ],
+      width: 85,
+    },
   ],
 };
 
@@ -339,6 +394,7 @@ export const LANDMARKS = {
   high_court_terminal: { p: P(-1620, 390), rot: 0, name: 'High Court Water Metro' },
   kakkanad_terminal: { p: P(1440, 920), rot: Math.PI, name: 'Kakkanad Water Metro' },
   bolgatty_terminal: { p: P(-1880, 520), rot: 0, name: 'Bolgatty Island Jetty' },
+  bolgatty_palace: { p: P(-1910, 390), rot: 0, name: 'Bolgatty Palace Resort' },
   infopark: { p: P(1480, 840), rot: 0, name: 'Infopark Kochi' },
   kalamassery: { p: P(-30, 1960), rot: 0, name: 'Kalamassery Town & Metro' },
   ksum: { p: P(410, 2020), rot: 0, name: 'Kerala Startup Mission' },
@@ -363,6 +419,7 @@ export const RESERVED = [
   { c: P(-1620, 390), hx: 45, hz: 40, rot: 0, tag: 'hc_terminal' },
   { c: P(1440, 920), hx: 60, hz: 50, rot: 0, tag: 'kakkanad_terminal' },
   { c: P(-1880, 520), hx: 45, hz: 40, rot: 0, tag: 'bolgatty' },
+  { c: P(-1910, 390), hx: 45, hz: 45, rot: 0, tag: 'bolgatty_palace' },
   { c: P(1480, 840), hx: 65, hz: 55, rot: 0, tag: 'infopark' },
   { c: P(-30, 1960), hx: 45, hz: 40, rot: 0, tag: 'kalamassery' },
   { c: P(410, 2020), hx: 75, hz: 65, rot: 0, tag: 'ksum' },
@@ -434,6 +491,7 @@ export const PLACE_NAMES = {
   W_EDGE_N: { en: 'HIGH COURT', ml: 'ഹൈക്കോടതി', hi: 'हाई कोर्ट' },
   KKD_SEAPORT: { en: 'SEAPORT-AIRPORT RD', ml: 'സീപോർട്ട് എയർപോർട്ട് റോഡ്', hi: 'सीपोर्ट एयरपोर्ट रोड' },
   KKD_TERM: { en: 'KAKKANAD', ml: 'കാക്കനാട്', hi: 'काक्कनाड' },
+  BOLGATTY_JN: { en: 'BOLGATTY ISLAND', ml: 'ബോൾഗാട്ടി ദ്വീപ്', hi: 'बोलगाट्टी द्वीप' },
 };
 
 /**

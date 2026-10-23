@@ -153,15 +153,18 @@ export class Vehicle {
       if (Math.abs(vf) <= resist && throttle === 0) vf = 0;
       else vf -= Math.sign(vf) * Math.min(Math.abs(vf), resist);
 
-      // 2. Rudder & Stern Azimuthing Steering
-      const speedRatio = saturate(speedAbs / (spec.top * 0.8));
-      const lock = spec.steer * lerp(1.0, 0.48, speedRatio);
-      this.steer = damp(this.steer, steerIn * lock, 12, dt);
+      // 2. Rudder & Stern Azimuthing Steering with Progressive High-Speed Stability
+      const speedRatio = saturate(speedAbs / 60.0);
+      const lock = spec.steer * lerp(0.85, 0.18, speedRatio);
+      this.steer = damp(this.steer, steerIn * lock, 7.5, dt);
       let yawRate = (vf / spec.wheelbase) * Math.tan(this.steer);
       // Low-speed pod thruster turning
       if (speedAbs < 1.8 && Math.abs(steerIn) > 0.05 && Math.abs(throttle) > 0.02) {
-        yawRate += steerIn * 0.55 * Math.sign(throttle || 1);
+        yawRate += steerIn * 0.45 * Math.sign(throttle || 1);
       }
+      // Progressive yaw rate limit to prevent unrealistic high-speed twitchiness/spins
+      const maxYaw = lerp(2.2, 0.95, speedRatio);
+      yawRate = clamp(yawRate, -maxYaw, maxYaw);
       this.yawRate = yawRate;
       this.heading += yawRate * dt;
 
@@ -186,20 +189,30 @@ export class Vehicle {
       this.pos.z += this.vz * dt;
       this._collide(dt);
 
-      // Shoreline repulsion: push craft away from dry land into deep water
+      // Shoreline repulsion & beaching: boats cannot drive through dry land
       const dShore = this.game.world.terrain.waterDistance(this.pos.x, this.pos.z);
-      if (dShore > -1.5) {
+      if (dShore > -1.2) {
         const eps = 1.2;
         const dX = (this.game.world.terrain.waterDistance(this.pos.x + eps, this.pos.z) - this.game.world.terrain.waterDistance(this.pos.x - eps, this.pos.z)) / (2 * eps);
         const dZ = (this.game.world.terrain.waterDistance(this.pos.x, this.pos.z + eps) - this.game.world.terrain.waterDistance(this.pos.x, this.pos.z - eps)) / (2 * eps);
         const gradLen = Math.hypot(dX, dZ) || 1;
-        const pushMag = (dShore - (-1.5)) * 12.0;
+        const beachPenetration = Math.max(0, dShore - (-1.2));
+        const pushMag = (beachPenetration + 0.4) * 22.0;
         this.pos.x -= (dX / gradLen) * pushMag * dt;
         this.pos.z -= (dZ / gradLen) * pushMag * dt;
+
+        // Grounding friction: running aground on land kills watercraft momentum
+        if (dShore > -0.6) {
+          vf *= Math.exp(-12.0 * dt);
+          vl *= Math.exp(-12.0 * dt);
+          if (this.occupied && speedAbs > 2.0) {
+            this.game.hud?.toast?.('🏖️ Ran aground! Boats cannot drive on dry land · Reverse [S]');
+          }
+        }
         const vDotGrad = this.vx * (dX / gradLen) + this.vz * (dZ / gradLen);
         if (vDotGrad > 0) {
-          this.vx -= (dX / gradLen) * vDotGrad * 0.9;
-          this.vz -= (dZ / gradLen) * vDotGrad * 0.9;
+          this.vx -= (dX / gradLen) * vDotGrad * 0.95;
+          this.vz -= (dZ / gradLen) * vDotGrad * 0.95;
         }
       }
 
@@ -359,6 +372,17 @@ export class Vehicle {
     const lateralGrip = this.airborne ? 0 : handbrake ? handbrakeLatGrip : lerp(driftGrip, 8.5, saturate(slip / 6));
     vl *= Math.exp(-lateralGrip * dt);
     this.slip = damp(this.slip, saturate(Math.abs(vl) / 3.8) + saturate(slip / 7), 8, dt);
+    // Strict physics boundary: Road vehicles cannot drive through water
+    const dWater = this.game.world.terrain.waterDistance(this.pos.x, this.pos.z);
+    if (dWater < -0.8 && this.pos.y < -0.45) {
+      // Hydro-lock engine & intense mud/water drag
+      vf *= Math.exp(-8.0 * dt);
+      vl *= Math.exp(-8.0 * dt);
+      if (this.occupied && Math.abs(vf) > 1.2) {
+        this.game.hud?.toast?.('🌊 Submerged! Road vehicles cannot drive in water · Press [R] to recover');
+      }
+    }
+
     this.vf = vf;
     this.vl = vl;
     this.vx = nfx * vf + nlx * vl;

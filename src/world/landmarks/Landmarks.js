@@ -587,6 +587,71 @@ export class Landmarks {
       c.fillStyle = '#93c5fd';
       fitText(c, "KERALA'S INDUSTRIAL & STARTUP CAPITAL", w / 2, 165, w - 80, 26, 700);
     });
+
+    // Kochi Water Metro Terminal Signs
+    s.add('kwm_highcourt', 800, 160, (c, w, h) => {
+      c.fillStyle = '#0f2b38';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#00a399';
+      c.fillRect(0, 0, w, 6);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'ഹൈക്കോടതി വാട്ടർ മെട്രോ ടെർമിനൽ', w / 2, 52, w - 40, 42, 800);
+      c.fillStyle = '#38bdf8';
+      fitText(c, 'HIGH COURT WATER METRO TERMINAL · KOCHI', w / 2, 112, w - 40, 36, 800);
+      c.strokeStyle = '#00a399';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    s.add('kwm_kakkanad', 800, 160, (c, w, h) => {
+      c.fillStyle = '#0f2b38';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#00a399';
+      c.fillRect(0, 0, w, 6);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'കാക്കനാട് ചിറ്റേത്തുകര വാട്ടർ മെട്രോ', w / 2, 52, w - 40, 42, 800);
+      c.fillStyle = '#38bdf8';
+      fitText(c, 'KAKKANAD CHITTETHUKARA WATER METRO · INFOPARK', w / 2, 112, w - 40, 34, 800);
+      c.strokeStyle = '#00a399';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    s.add('kwm_bolgatty', 800, 160, (c, w, h) => {
+      c.fillStyle = '#0f2b38';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#00a399';
+      c.fillRect(0, 0, w, 6);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'ബോൾഗാട്ടി വാട്ടർ മെട്രോ ജെട്ടി', w / 2, 52, w - 40, 42, 800);
+      c.fillStyle = '#38bdf8';
+      fitText(c, 'BOLGATTY ISLAND WATER METRO JETTY · KOCHI', w / 2, 112, w - 40, 36, 800);
+      c.strokeStyle = '#00a399';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    s.add('bolgatty_palace', 600, 160, (c, w, h) => {
+      c.fillStyle = '#1e293b';
+      roundRect(c, 0, 0, w, h, 6);
+      c.fill();
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fde047';
+      c.textAlign = 'center';
+      fitText(c, 'ബോൾഗാട്ടി പാലസ് & റിസോർട്ട്', w / 2, 52, w - 40, 38, 800);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'BOLGATTY PALACE & ISLAND RESORT', w / 2, 102, w - 40, 32, 800);
+      c.fillStyle = '#94a3b8';
+      fitText(c, 'HERITAGE HOTEL · KTDC ESTD. 1744', w / 2, 138, w - 60, 20, 600);
+    });
   }
 
   // --------------------------------------------------------------------------- helpers
@@ -1993,6 +2058,7 @@ export class Landmarks {
     this._highCourtTerminal();
     this._kakkanadTerminal();
     this._bolgattyTerminal();
+    this._bolgattyPalace();
   }
 
   _buildFloatingPontoon(fr, px, pz, len = 34, wid = 7.5, name = 'dock') {
@@ -2305,5 +2371,44 @@ export class Landmarks {
     // 30m Island Floating Pontoon
     this._buildFloatingPontoon(fr, 18, 0, 30, 7.5, 'bolgatty-pontoon');
   }
+
+  // 5. Bolgatty Palace & Island Resort (Dutch Colonial Heritage, 1744)
+  _bolgattyPalace() {
+    const c = LANDMARKS.bolgatty_palace?.p || P(-1910, 390);
+    // Faces east (+X) towards the Cochin backwaters and palace lawns
+    const fr = frame(c[0], c[1], 1, 0);
+    this.bolgattyPalaceFrame = fr;
+
+    // 1. Sprawling royal palace lawns and paved heritage carriage courtyard
+    this.slab('lawn', fr, 0, 0.08, 0, 56, 56, 2.0);
+    this.slab('pavers', fr, 12, 0.12, 0, 26, 32, 1.5);
+    this.paved(fr, 12, 0, 26, 32);
+
+    // 2. Central 2-Storey Dutch Colonial Heritage Mansion
+    // Main heritage hall (18m wide, 30m deep, 8.5m high)
+    this.box('hotelCream', fr, -8, 0, 0, 18, 8.5, 30);
+    this.box('terracotta', fr, -8, 8.5, 0, 20, 2.4, 32); // Dutch terracotta hip roof
+    this.solid(fr, -8, 0, 18, 30, 10.5, 'bolgatty-palace-main');
+
+    // Grand colonnaded veranda with white pillars along east front
+    for (let pz = -12; pz <= 12; pz += 6) {
+      this.cylinder('white', fr, 1.8, 0, pz, 0.3, 0.3, 4.2, 8, { cap: true });
+    }
+    this.box('terracotta', fr, 1.2, 4.2, 0, 3.0, 0.45, 30); // Veranda awning
+
+    // Heritage entrance pediment with Dutch crest
+    this.box('white', fr, 1.6, 4.65, 0, 1.0, 1.8, 8);
+    this.sign('bolgatty_palace', fr, 2.2, 4.9, 0, 7.5, 'X', true);
+
+    // 3. Circular heritage garden fountain plaza in the carriage turnaround
+    this.cylinder('concreteLm', fr, 14, 0.12, 0, 3.6, 3.8, 0.6, 16, { cap: true });
+    this.cylinder('kwmTeal', fr, 14, 0.6, 0, 3.2, 3.2, 0.15, 16, { cap: true }); // Water pool
+    this.cylinder('white', fr, 14, 0.7, 0, 0.7, 0.5, 1.6, 8, { cap: true });     // Center tier
+
+    // 4. Luxury parking bays on north side of carriage loop
+    this.slab('asphalt', fr, 14, 0.08, 18, 14, 10, 2.5);
+    this.paved(fr, 14, 18, 14, 10);
+  }
 }
+
 
