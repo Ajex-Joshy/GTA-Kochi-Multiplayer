@@ -214,11 +214,13 @@ export class RemoteEntityManager {
     const blips = [];
     for (const p of this.players.values()) {
       blips.push({
+        id: p.id,
         name: p.name,
         x: p.pos.x,
         z: p.pos.z,
         heading: p.heading,
         driving: p.driving,
+        isTracked: !!p.isTracked,
       });
     }
     return blips;

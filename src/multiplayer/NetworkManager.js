@@ -12,6 +12,8 @@ export class NetworkManager {
     this.isRejoining = false;
     this.playerId = null;
     this.playerName = localStorage.getItem('kochi_mp_name') || 'Driver_' + Math.floor(100 + Math.random() * 900);
+    this.hostId = null;
+    this.isHost = false;
     this.ping = 0;
     this.roomList = [];
     this.listeners = new Map();
@@ -20,6 +22,9 @@ export class NetworkManager {
     this._lastSendTime = 0;
     this._sendInterval = 1000 / 25; // 25 Hz state sync rate
     this._pingTimer = null;
+    this._keepAliveTimer = null;
+
+    this._startKeepAlive();
   }
 
   on(event, fn) {
@@ -38,6 +43,16 @@ export class NetworkManager {
         }
       }
     }
+  }
+
+  _startKeepAlive() {
+    if (this._keepAliveTimer) clearInterval(this._keepAliveTimer);
+    this._keepAliveTimer = setInterval(() => {
+      if (this.serverUrl && this.serverUrl.startsWith('http')) {
+        // Send lightweight HTTP GET to keep Render awake and warm
+        fetch(this.serverUrl, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+      }
+    }, 25000);
   }
 
   setServerUrl(url) {
@@ -75,10 +90,10 @@ export class NetworkManager {
     this.socket = io(url, {
       reconnection: true,
       reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+      reconnectionDelay: 800,
+      reconnectionDelayMax: 4000,
       transports: ['websocket', 'polling'],
-      timeout: 10000,
+      timeout: 15000,
     });
 
     this.socket.on('connect', () => {
@@ -138,6 +153,43 @@ export class NetworkManager {
     this.socket.on('player_horn_event', (data) => {
       this.emitLocal('player_horn', data);
     });
+
+    this.socket.on('host_changed', (data) => {
+      this.hostId = data.hostId;
+      this.isHost = (this.playerId === data.hostId);
+      this.emitLocal('host_changed', data);
+    });
+  }
+
+  ensureConnected(timeoutMs = 15000) {
+    if (this.socket && this.connected) {
+      return Promise.resolve(true);
+    }
+
+    if (!this.socket) {
+      this.connect();
+    }
+
+    return new Promise((resolve) => {
+      let resolved = false;
+
+      const onConnect = () => {
+        if (resolved) return;
+        resolved = true;
+        clearTimeout(timer);
+        this.socket?.off('connect', onConnect);
+        resolve(true);
+      };
+
+      const timer = setTimeout(() => {
+        if (resolved) return;
+        resolved = true;
+        this.socket?.off('connect', onConnect);
+        resolve(this.connected);
+      }, timeoutMs);
+
+      this.socket?.once('connect', onConnect);
+    });
   }
 
   _startPing() {
@@ -189,12 +241,18 @@ export class NetworkManager {
       });
   }
 
-  createRoom({ roomName, password, playerName, vehicleType }) {
-    return new Promise((resolve) => {
-      if (!this.socket || !this.connected) {
-        return resolve({ success: false, error: 'Not connected to multiplayer server. Please wait or check server URL.' });
+  async createRoom({ roomName, password, playerName, vehicleType }) {
+    if (!this.socket || !this.connected) {
+      const ok = await this.ensureConnected(12000);
+      if (!ok) {
+        return {
+          success: false,
+          error: 'Multiplayer server is waking up (takes ~15-25s on free hosting). Please click again in a few seconds.',
+        };
       }
+    }
 
+    return new Promise((resolve) => {
       this.playerName = (playerName || this.playerName).trim();
       localStorage.setItem('kochi_mp_name', this.playerName);
 
@@ -202,7 +260,7 @@ export class NetworkManager {
       const timer = setTimeout(() => {
         timedOut = true;
         resolve({ success: false, error: 'Server request timed out. Please try again.' });
-      }, 7000);
+      }, 9000);
 
       this.socket.emit(
         'create_room',
@@ -217,6 +275,8 @@ export class NetworkManager {
           clearTimeout(timer);
           if (res?.success) {
             this.currentRoom = res.roomName;
+            this.hostId = res.hostId || this.playerId;
+            this.isHost = true;
             this.activeRoomSession = {
               roomName: res.roomName,
               password,
@@ -231,12 +291,18 @@ export class NetworkManager {
     });
   }
 
-  joinRoom({ roomName, password, playerName, isAutoRejoin = false }) {
-    return new Promise((resolve) => {
-      if (!this.socket || !this.connected) {
-        return resolve({ success: false, error: 'Not connected to multiplayer server. Please wait or check server URL.' });
+  async joinRoom({ roomName, password, playerName, isAutoRejoin = false }) {
+    if (!this.socket || !this.connected) {
+      const ok = await this.ensureConnected(12000);
+      if (!ok) {
+        return {
+          success: false,
+          error: 'Multiplayer server is waking up (takes ~15-25s on free hosting). Please click again in a few seconds.',
+        };
       }
+    }
 
+    return new Promise((resolve) => {
       this.playerName = (playerName || this.playerName).trim();
       localStorage.setItem('kochi_mp_name', this.playerName);
 
@@ -244,7 +310,7 @@ export class NetworkManager {
       const timer = setTimeout(() => {
         timedOut = true;
         resolve({ success: false, error: 'Server request timed out. Please try again.' });
-      }, 7000);
+      }, 9000);
 
       this.socket.emit(
         'join_room',
@@ -258,6 +324,8 @@ export class NetworkManager {
           clearTimeout(timer);
           if (res?.success) {
             this.currentRoom = res.roomName;
+            this.hostId = res.hostId || null;
+            this.isHost = (this.playerId === res.hostId);
             this.activeRoomSession = {
               roomName: res.roomName,
               password,

@@ -18,6 +18,7 @@ import { HUD } from './ui/HUD.js';
 import { TireFX } from './entities/vehicles/TireFX.js';
 import { ExhaustFX } from './entities/vehicles/ExhaustFX.js';
 import { CrashFX } from './entities/vehicles/CrashFX.js';
+import { WaterWakeFX } from './entities/vehicles/WaterWakeFX.js';
 import { clamp, saturate } from './utils/math.js';
 import { NetworkManager } from './multiplayer/NetworkManager.js';
 import { RemoteEntityManager } from './multiplayer/RemoteEntityManager.js';
@@ -47,6 +48,9 @@ const TRAVEL = {
   oberon: [-142, 1070, Math.PI],
   north_station: [-1200, 520, Math.PI / 2],
   marine_drive: [-1540, 370, -Math.PI / 2],
+  high_court_terminal: [-1620, 390, -Math.PI / 2],
+  kakkanad_terminal: [1420, 920, Math.PI / 2],
+  bolgatty_terminal: [-1880, 520, -Math.PI / 2],
   lulu: [-262, 1600, -Math.PI / 2],
   kalamassery: [-30, 1960, Math.PI / 2],
   ksum: [370, 2020, Math.PI / 2],
@@ -107,6 +111,7 @@ export class Game {
     this.tireFX = new TireFX(this.scene);
     this.exhaustFX = new ExhaustFX(this.scene);
     this.crashFX = new CrashFX(this.scene, this.world.ground);
+    this.waterWakeFX = new WaterWakeFX(this.scene);
     this.vehicleManager = new VehicleManager(this);
     // Start on the Brototype forecourt, looking at the building.
     const home = this.world.city.landmarks.brototypeFrame;
@@ -198,7 +203,7 @@ export class Game {
           this._lastHorn = hornPressed;
           this.network?.sendHorn(hornPressed);
         }
-        this.audio.setHorn(hornPressed, vehicle.type === 'komban' ? 'komban' : vehicle.type === 'auto' ? 'auto' : vehicle.spec.heavy ? 'bus' : vehicle.twoWheeler ? 'bike' : 'car');
+        this.audio.setHorn(hornPressed, vehicle.spec.isBoat ? 'ship' : vehicle.type === 'komban' ? 'komban' : vehicle.type === 'auto' ? 'auto' : vehicle.spec.heavy ? 'bus' : vehicle.twoWheeler ? 'bike' : 'car');
       } else {
         this.audio.setHorn(false);
       }
@@ -224,6 +229,7 @@ export class Game {
     }
 
     this.tireFX?.update(dt);
+    this.waterWakeFX?.update(dt);
     this.crashFX?.update(dt);
     if (this.player.vehicle) {
       this.crashFX?.updateVehicleDamageFX(dt, this.player.vehicle);
@@ -328,8 +334,8 @@ export class Game {
     }
     this._promptTimer = (this._promptTimer || 0) + 1;
     if (this._promptTimer % 6 !== 0) return;
-    const v = this.vehicleManager.nearest(p.pos, 3.2) || this.traffic?.peek(p.pos, 3.2);
-    this.hud.prompt(v ? `${v.twoWheeler ? 'Ride' : 'Drive'} ${v.spec.label}` : null);
+    const v = this.vehicleManager.nearest(p.pos, 4.5) || this.traffic?.peek(p.pos, 3.2);
+    this.hud.prompt(v ? `${v.spec.isBoat ? 'Pilot' : v.twoWheeler ? 'Ride' : 'Drive'} ${v.spec.label}` : null);
   }
 
   resetVehicle() {
@@ -337,11 +343,15 @@ export class Game {
     v.vx = v.vz = v.vf = v.vl = v.vy = 0;
     v.pitch = v.roll = 0;
     v.resetDamage?.();
-    // Put it back on the nearest lane.
-    const lane = this.traffic?.nearestLanePoint(v.pos.x, v.pos.z);
-    if (lane) {
-      v.pos.set(lane.x, lane.y + 0.2, lane.z);
-      v.heading = Math.atan2(lane.tx, lane.tz);
+    if (v.spec.isBoat) {
+      v.pos.y = -0.9 + (v.type === 'water_metro' ? -0.22 : -0.12);
+    } else {
+      // Put it back on the nearest lane.
+      const lane = this.traffic?.nearestLanePoint(v.pos.x, v.pos.z);
+      if (lane) {
+        v.pos.set(lane.x, lane.y + 0.2, lane.z);
+        v.heading = Math.atan2(lane.tx, lane.tz);
+      }
     }
     v.sync();
     this.hud.toast('🔧 Vehicle Repaired & Upright');

@@ -91,13 +91,16 @@ export class VehicleManager {
       if (v.occupied) continue;
       const dx = pos.x - v.pos.x;
       const dz = pos.z - v.pos.z;
-      if (Math.abs(pos.y - v.pos.y) > 2) continue;
+      const isBoat = !!v.spec.isBoat;
+      const maxH = isBoat ? 3.5 : 2.2;
+      if (Math.abs(pos.y - v.pos.y) > maxH) continue;
       // Distance to the vehicle's centre line segment.
       const fx = Math.sin(v.heading);
       const fz = Math.cos(v.heading);
       const along = Math.max(-v.halfLength, Math.min(v.halfLength, dx * fx + dz * fz));
+      const maxReach = isBoat ? Math.max(reach, 4.8) : reach;
       const d = Math.hypot(dx - fx * along, dz - fz * along) - v.model.size.width / 2;
-      if (d < reach && d < bestD) {
+      if (d < maxReach && d < bestD) {
         bestD = d;
         best = v;
       }

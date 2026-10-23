@@ -187,15 +187,20 @@ export class RemotePlayer {
     }
   }
 
+  setTracked(isTracked) {
+    this.isTracked = !!isTracked;
+    this._updateNametagText();
+  }
+
   _updateNametagText() {
     if (!this.nametag) return;
     try {
       const canvas = this.nametag.material.map.image;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, 256, 64);
-      ctx.fillStyle = 'rgba(12, 16, 24, 0.82)';
-      ctx.strokeStyle = '#00e5ff';
-      ctx.lineWidth = 3;
+      ctx.fillStyle = this.isTracked ? 'rgba(30, 24, 8, 0.92)' : 'rgba(12, 16, 24, 0.82)';
+      ctx.strokeStyle = this.isTracked ? '#ffd700' : '#00e5ff';
+      ctx.lineWidth = this.isTracked ? 4 : 3;
       ctx.beginPath();
       ctx.roundRect(8, 8, 240, 48, 20);
       ctx.fill();
@@ -204,8 +209,9 @@ export class RemotePlayer {
       ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(this.name, 128, 32);
+      ctx.fillStyle = this.isTracked ? '#fff37a' : '#ffffff';
+      const label = this.isTracked ? `🎯 ${this.name}` : this.name;
+      ctx.fillText(label, 128, 32);
       this.nametag.material.map.needsUpdate = true;
     } catch {
       /* ignore */

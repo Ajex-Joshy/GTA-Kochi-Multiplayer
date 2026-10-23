@@ -20,6 +20,8 @@ const CAPACITY = {
   scooter: 36,
   motorcycle_r: 40,
   scooter_r: 40,
+  water_metro: 12,
+  speedboat: 16,
 };
 const VARIANTS = 2;
 const WHEEL_CAPACITY = 900;

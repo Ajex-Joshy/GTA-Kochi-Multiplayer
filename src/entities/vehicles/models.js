@@ -1430,7 +1430,160 @@ export function buildBugatti(rects, variant = 0) {
   };
 }
 
+
+// --------------------------------------------------------------------- water metro
+export function buildWaterMetro(rects, variant = 0) {
+  const parts = [];
+  // 1. Dual catamaran demi-hulls (12.5m length, 4.4m overall beam)
+  for (const s of [1, -1]) {
+    const hx = s * 1.6;
+    // Main cylindrical demi-hull tube
+    parts.push(cyl(0.55, 0.55, 10.6, 12, 'kwmTurquoise', xf(hx, 0.45, 0.2, HALF_PI, 0, 0)));
+    // Wave-piercing bow cone
+    parts.push(cyl(0.12, 0.55, 1.8, 12, 'kwmTurquoise', xf(hx, 0.45, 6.1, HALF_PI, 0, 0)));
+    // Lower keel fin
+    parts.push(box(0.18, 0.22, 9.8, 'kwmDarkTeal', xf(hx, 0.12, 0.2)));
+    // Transom stern cap
+    parts.push(roundBox(0.95, 0.75, 0.4, 0.1, 'kwmTurquoise', xf(hx, 0.5, -5.2)));
+    // Stern azimuthing electric pod thruster
+    parts.push(box(0.12, 0.45, 0.25, 'steel', xf(hx, 0.1, -5.3)));
+    parts.push(cyl(0.16, 0.16, 0.65, 10, 'steel', xf(hx, -0.15, -5.3, HALF_PI, 0, 0)));
+    // Bronze propeller blades
+    parts.push(box(0.42, 0.08, 0.03, 'alloy', xf(hx, -0.15, -5.65)));
+    parts.push(box(0.08, 0.42, 0.03, 'alloy', xf(hx, -0.15, -5.65)));
+  }
+
+  // 2. Central bridge deck platform
+  parts.push(roundBox(4.35, 0.24, 11.2, 0.12, 'marineHull', xf(0, 0.85, 0.2)));
+  // Heavy black rubber fendering rub rail around deck edge
+  parts.push(roundBox(4.45, 0.12, 11.3, 0.06, 'black', xf(0, 0.85, 0.2)));
+
+  // 3. Passenger Superstructure & Panoramic Cabin
+  parts.push(roundBox(3.85, 1.65, 8.8, 0.22, 'white', xf(0, 1.75, 0.1)));
+  // Raked forward captain bridge nose
+  parts.push(roundBox(3.5, 1.5, 2.4, 0.35, 'white', xf(0, 1.7, 4.2, -0.18, 0, 0)));
+  // Panoramic ribbon glazing
+  parts.push(box(3.2, 0.88, 0.1, 'glass', xf(0, 1.85, 4.65, -0.22, 0, 0)));
+  parts.push(box(0.08, 0.82, 8.0, 'glass', xf(1.93, 1.80, 0.1)));
+  parts.push(box(0.08, 0.82, 8.0, 'glass', xf(-1.93, 1.80, 0.1)));
+  parts.push(box(3.2, 0.8, 0.08, 'glass', xf(0, 1.80, -4.3)));
+
+  // KWML Official Turquoise Brand Band along cabin beltline
+  parts.push(box(3.92, 0.26, 8.9, 'kwmTurquoise', xf(0, 1.15, 0.1)));
+
+  // 4. Roof Deck & Photovoltaic Solar Array
+  parts.push(roundBox(3.75, 0.16, 9.2, 0.14, 'marineHull', xf(0, 2.62, 0.1)));
+  // 10 rooftop solar photovoltaic panels
+  for (let k = -2; k <= 2; k++) {
+    for (const s of [1, -1]) {
+      parts.push(box(1.5, 0.04, 1.6, 'solarPanel', xf(s * 0.95, 2.73, k * 1.7 + 0.1)));
+      parts.push(box(1.54, 0.02, 1.64, 'alloy', xf(s * 0.95, 2.71, k * 1.7 + 0.1)));
+    }
+  }
+
+  // 5. Radar, Comms Mast & Navigation Lights
+  parts.push(cyl(0.04, 0.06, 0.95, 8, 'steel', xf(0, 3.15, 2.4)));
+  parts.push(sphere(0.24, 'white', xf(0, 3.5, 2.4)));
+  parts.push(cyl(0.015, 0.015, 0.75, 6, 'steel', xf(0.5, 3.3, 2.1)));
+  parts.push(cyl(0.015, 0.015, 0.75, 6, 'steel', xf(-0.5, 3.3, 2.1)));
+
+  // Port and Starboard navigation lights
+  parts.push(cyl(0.04, 0.04, 0.08, 8, 'neonRed', xf(1.95, 2.25, 3.4, 0, 0, HALF_PI)));
+  parts.push(cyl(0.04, 0.04, 0.08, 8, 'neonGreen', xf(-1.95, 2.25, 3.4, 0, 0, HALF_PI)));
+  parts.push(cyl(0.035, 0.035, 0.06, 8, 'white', xf(0, 2.72, -4.4)));
+
+  // 6. LED Destination Sign Box above Windshield
+  parts.push(box(2.4, 0.24, 0.12, 'black', xf(0, 2.38, 4.15, -0.15, 0, 0)));
+  parts.push(box(2.28, 0.18, 0.02, 'neonAmber', xf(0, 2.38, 4.22, -0.15, 0, 0)));
+
+  // 7. Aft Deck Safety & Lifebuoys
+  for (const s of [1, -1]) {
+    parts.push(torus(0.26, 0.06, 'neonAmber', xf(s * 1.35, 1.55, -4.36), Math.PI * 2, 6, 14));
+    parts.push(box(0.08, 0.08, 0.28, 'chrome', xf(s * 1.85, 1.02, -4.8)));
+    parts.push(box(0.08, 0.08, 0.28, 'chrome', xf(s * 1.85, 1.02, 5.0)));
+  }
+
+  // 8. Captain Console & Passenger Interior
+  parts.push(box(1.4, 0.45, 0.5, 'darkGrey', xf(0, 1.35, 3.8)));
+  parts.push(roundBox(0.48, 0.6, 0.45, 0.08, 'seat', xf(0, 1.45, 3.2)));
+  for (let z = -3.2; z <= 2.0; z += 1.3) {
+    for (const s of [1, -1]) {
+      parts.push(roundBox(0.9, 0.55, 0.4, 0.06, 'kwmTurquoise', xf(s * 1.15, 1.35, z)));
+    }
+  }
+
+  return {
+    geometry: merge(parts),
+    wheels: [],
+    size: { length: 12.5, width: 4.4, height: 3.4 },
+    seat: { x: 0, y: 1.45, z: 3.2 },
+  };
+}
+
+// --------------------------------------------------------------------- kerala speedboat
+export function buildSpeedboat(rects, variant = 0) {
+  const parts = [];
+  // 1. Planing Deep-V Monohull (7.2m length, 2.3m beam)
+  parts.push(part(new THREE.ConeGeometry(1.15, 3.2, 4), 'paint', xf(0, 0.42, 1.8, HALF_PI, Math.PI / 4, 0)));
+  parts.push(roundBox(2.2, 0.78, 5.2, 0.16, 'paint', xf(0, 0.52, -0.6)));
+  parts.push(roundBox(2.28, 0.22, 5.8, 0.1, 'marineHull', xf(0, 0.92, -0.3)));
+  parts.push(roundBox(1.5, 0.08, 1.8, 0.08, 'cream', xf(0, 1.05, 1.5)));
+
+  for (const s of [1, -1]) {
+    parts.push(box(0.02, 0.24, 2.1, 'chrome', xf(s * 0.95, 1.12, 1.5)));
+    parts.push(cyl(0.015, 0.015, 0.24, 6, 'chrome', xf(s * 0.95, 1.05, 2.4)));
+    parts.push(cyl(0.015, 0.015, 0.24, 6, 'chrome', xf(s * 0.95, 1.05, 0.5)));
+  }
+
+  // 2. Cockpit Tub & Teak Decking
+  parts.push(box(1.82, 0.65, 3.2, 'darkGrey', xf(0, 0.70, -1.0)));
+  parts.push(box(1.72, 0.02, 3.0, 'cream', xf(0, 0.40, -1.0)));
+
+  parts.push(roundBox(1.92, 0.52, 0.8, 0.14, 'glass', xf(0, 1.25, 0.35, -0.35, 0, 0)));
+  parts.push(box(1.94, 0.024, 0.024, 'chrome', xf(0, 1.46, 0.24)));
+
+  for (const s of [1, -1]) {
+    parts.push(roundBox(0.48, 0.52, 0.44, 0.08, 'seat', xf(s * 0.46, 0.72, -0.38)));
+  }
+  parts.push(roundBox(1.68, 0.52, 0.44, 0.08, 'seat', xf(0, 0.72, -2.1)));
+
+  parts.push(box(0.68, 0.32, 0.26, 'black', xf(-0.46, 0.85, 0.08)));
+  parts.push(torus(0.14, 0.018, 'chrome', xf(-0.46, 0.92, -0.05, -0.42, 0, 0)));
+  parts.push(box(0.02, 0.12, 0.06, 'chrome', xf(-0.16, 0.85, 0.02)));
+
+  // 3. Dual 250HP Outboard Motors
+  for (const s of [1, -1]) {
+    const mx = s * 0.58;
+    parts.push(roundBox(0.42, 0.64, 0.58, 0.08, 'black', xf(mx, 0.85, -3.45)));
+    parts.push(box(0.28, 0.08, 0.02, 'chrome', xf(mx, 1.05, -3.75)));
+    parts.push(box(0.18, 0.52, 0.32, 'black', xf(mx, 0.32, -3.45)));
+    parts.push(cyl(0.09, 0.09, 0.52, 10, 'steel', xf(mx, -0.06, -3.45, HALF_PI, 0, 0)));
+    parts.push(box(0.02, 0.22, 0.26, 'steel', xf(mx, -0.22, -3.48)));
+    parts.push(cyl(0.05, 0.05, 0.08, 8, 'chrome', xf(mx, -0.06, -3.74, HALF_PI, 0, 0)));
+    parts.push(box(0.28, 0.06, 0.02, 'chrome', xf(mx, -0.06, -3.74)));
+    parts.push(box(0.06, 0.28, 0.02, 'chrome', xf(mx, -0.06, -3.74)));
+  }
+
+  // 4. Navigation & Marine Hardware
+  parts.push(box(0.08, 0.04, 0.05, 'neonRed', xf(-0.06, 1.05, 2.7)));
+  parts.push(box(0.08, 0.04, 0.05, 'neonGreen', xf(0.06, 1.05, 2.7)));
+  parts.push(cyl(0.025, 0.025, 0.65, 8, 'chrome', xf(0, 1.15, -2.7)));
+  parts.push(sphere(0.035, 'white', xf(0, 1.5, -2.7)));
+  for (const s of [1, -1]) {
+    parts.push(box(0.05, 0.05, 0.18, 'chrome', xf(s * 0.95, 1.04, 2.4)));
+    parts.push(box(0.05, 0.05, 0.18, 'chrome', xf(s * 0.95, 1.04, -2.9)));
+  }
+
+  return {
+    geometry: merge(parts),
+    wheels: [],
+    size: { length: 7.2, width: 2.3, height: 1.8 },
+    seat: { x: -0.46, y: 0.72, z: -0.38 },
+  };
+}
+
 // --------------------------------------------------------------------------- catalogue
+
 export function buildModel(type, rects, variant = 0) {
   switch (type) {
     case 'hatchback':
@@ -1459,6 +1612,10 @@ export function buildModel(type, rects, variant = 0) {
       return buildScooter(rects, variant + 6, false);
     case 'scooter_r':
       return buildScooter(rects, variant + 7, true);
+    case 'water_metro':
+      return buildWaterMetro(rects, variant);
+    case 'speedboat':
+      return buildSpeedboat(rects, variant);
     default:
       throw new Error(`unknown vehicle ${type}`);
   }

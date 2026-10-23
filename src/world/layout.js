@@ -11,8 +11,8 @@
 export const P = (east, north) => [east, -north];
 
 export const WORLD = {
-  minX: -1620,
-  maxX: 1150,
+  minX: -2450, // extended west for Marine Drive, High Court jetty, Bolgatty Island & Vypeen harbour
+  maxX: 1680,  // extended east for Kaniyampuzha river corridor & Kakkanad Chittethukara terminal
   minZ: -3450, // north edge (extended to cover Kalamassery, HMT, and approach to Aluva)
   maxZ: 1680, // south edge
 };
@@ -20,8 +20,8 @@ export const WORLD = {
 // The part of the world that is filled in densely. Beyond it only the road corridors that
 // lead out of town are built, fading into the haze.
 export const CORE = {
-  minX: -1330,
-  maxX: 950,
+  minX: -2250,
+  maxX: 1550,
   minZ: -3100,
   maxZ: 1410,
 };
@@ -104,12 +104,18 @@ export const NODES = {
   P: { p: P(-445, 880), name: 'Palarivattom Jn', signal: true },
   S: { p: P(-680, 765), name: 'Stadium Jn', signal: true },
   KL: { p: P(-960, 620), name: 'Kaloor Jn', signal: true },
-  W_EDGE_N: { p: P(-1540, 395), exit: true, toward: 'MG Road · High Court' },
+  W_EDGE_N: { p: P(-1540, 395), name: 'High Court Jn', signal: true },
+  HC_TERM: { p: P(-1580, 410), name: 'High Court Terminal Gate' },
+  W_EDGE_GOSHREE: { p: P(-1750, 480), exit: true, toward: 'Goshree Bridges · Bolgatty · Vypeen' },
   // --- Kaloor - Kadavanthra / SA Road ---------------------------------------------------
   KD: { p: P(-840, -40), name: 'Kadavanthra Jn', signal: true },
   W_EDGE_S: { p: P(-1560, -127), exit: true, toward: 'Ernakulam South' },
   // --- other exits ------------------------------------------------------------------
-  E_EDGE_C: { p: P(577, 948), exit: true, toward: 'Kakkanad · Infopark' },
+  E_EDGE_C: { p: P(577, 948), name: 'Padamugal Jn' },
+  KKD_SEAPORT: { p: P(1050, 930), name: 'Seaport-Airport Rd Jn', signal: true },
+  KKD_TERM: { p: P(1380, 920), name: 'Kakkanad Chittethukara Terminal' },
+  KKD_INFOPARK: { p: P(1520, 880), name: 'Infopark Expressway' },
+  E_EDGE_KKD: { p: P(1630, 880), exit: true, toward: 'SmartCity · Infopark Phase II' },
   SE_EDGE: { p: P(820, -745), exit: true, toward: 'Thrippunithura' },
   W_EDGE_K: { p: P(-840, -1028), exit: true, toward: 'Thevara · W. Island' },
   E_EDGE_K: { p: P(880, -612), exit: true, toward: 'Maradu · Petta' },
@@ -225,6 +231,12 @@ export const EDGES = [
     name: 'Stadium Link Road',
     via: [P(-752, 680), P(-770, 560), P(-715, 455), P(-600, 418), P(-400, 438), P(-230, 462)],
   },
+  { id: 'HC_RD', a: 'W_EDGE_N', b: 'HC_TERM', cls: 'street', name: 'Marine Drive Waterfront Way', via: [P(-1560, 405)] },
+  { id: 'GOSHREE_RD', a: 'W_EDGE_N', b: 'W_EDGE_GOSHREE', cls: 'arterial', name: 'Goshree Bridge Road', via: [P(-1620, 430), P(-1680, 460)] },
+  { id: 'CIVIL_3', a: 'E_EDGE_C', b: 'KKD_SEAPORT', cls: 'arterial', name: 'Civil Line Road', via: [P(780, 940), P(920, 935)] },
+  { id: 'SEAPORT_RD', a: 'KKD_SEAPORT', b: 'KKD_TERM', cls: 'arterial', name: 'Seaport-Airport Road', via: [P(1180, 925), P(1290, 922)] },
+  { id: 'INFOPARK_EXPR', a: 'KKD_TERM', b: 'KKD_INFOPARK', cls: 'arterial', name: 'Infopark Expressway', via: [P(1450, 900)] },
+  { id: 'SMARTCITY_RD', a: 'KKD_INFOPARK', b: 'E_EDGE_KKD', cls: 'arterial', name: 'SmartCity Way', via: [P(1580, 880)] },
 ];
 
 // Flyovers ride on the inner lanes of the two edges that meet at `node`.
@@ -291,8 +303,12 @@ export const WATER = {
   polygons: [
     // Backwaters west / south-west of Kundannoor (towards Thevara and Willingdon Island).
     [P(-1800, -600), P(-700, -640), P(-420, -700), P(-250, -760), P(-170, -930), P(-150, -1060), P(-60, -1130), P(-40, -1900), P(-1800, -1900)],
+    // Western harbour basin (Marine Drive, High Court jetty, Bolgatty Island channel, Vypeen channel).
+    [P(-2400, 120), P(-1600, 120), P(-1590, 320), P(-1600, 450), P(-1610, 780), P(-2400, 780)],
     // Kaniyampuzha beside the Mobility Hub.
     [P(392, 330), P(440, 250), P(452, 90), P(430, -40), P(470, -150), P(560, -215), P(1100, -270), P(1100, -120), P(560, -95), P(520, 40), P(540, 250), P(500, 360)],
+    // Kakkanad Chittethukara Water Metro terminal basin.
+    [P(1360, 850), P(1520, 850), P(1520, 990), P(1360, 990)],
   ],
   channels: [
     // Channel under the NH66 bridge south of Kundannoor (Nettoor side).
@@ -301,6 +317,10 @@ export const WATER = {
     { pts: [P(-330, -700), P(-160, -470), P(20, -425), P(200, -440), P(360, -330), P(470, -170)], width: 34 },
     // Edappally canal north of Palarivattom.
     { pts: [P(-1800, 1100), P(-900, 1060), P(-640, 1010), P(-330, 1090), P(-120, 1060), P(140, 1120), P(1100, 1080)], width: 17 },
+    // Western harbour deep channel (connecting south backwaters to High Court & Bolgatty).
+    { pts: [P(-1780, -400), P(-1740, -100), P(-1700, 180), P(-1760, 420), P(-1840, 650)], width: 150 },
+    // Kaniyampuzha / Kadambrayar river waterway (Vyttila Hub to Kakkanad Chittethukara terminal).
+    { pts: [P(480, 200), P(640, 340), P(820, 480), P(1020, 620), P(1220, 760), P(1380, 890), P(1440, 920)], width: 85 },
   ],
 };
 
@@ -315,6 +335,10 @@ export const LANDMARKS = {
   oberon: { p: P(-142, 1118), rot: 0, name: 'Oberon Mall' },
   north_station: { p: P(-1240, 520), rot: 0.35, name: 'Ernakulam North Station' },
   marine_drive: { p: P(-1580, 370), rot: 0.1, name: 'Marine Drive & Rainbow Bridge' },
+  high_court_terminal: { p: P(-1620, 390), rot: 0, name: 'High Court Water Metro' },
+  kakkanad_terminal: { p: P(1440, 920), rot: Math.PI, name: 'Kakkanad Water Metro' },
+  bolgatty_terminal: { p: P(-1880, 520), rot: 0, name: 'Bolgatty Island Jetty' },
+  infopark: { p: P(1480, 840), rot: 0, name: 'Infopark Kochi' },
   kalamassery: { p: P(-30, 1960), rot: 0, name: 'Kalamassery Town & Metro' },
   ksum: { p: P(410, 2020), rot: 0, name: 'Kerala Startup Mission' },
   alameen: { p: P(740, 2480), rot: 0, name: 'Al-Ameen College' },
@@ -334,6 +358,10 @@ export const RESERVED = [
   { c: P(-142, 1118), hx: 45, hz: 36, rot: 0, tag: 'oberon' },
   { c: P(-1240, 520), hx: 80, hz: 42, rot: 0.35, tag: 'north_station' },
   { c: P(-1580, 370), hx: 65, hz: 50, rot: 0.1, tag: 'marine_drive' },
+  { c: P(-1620, 390), hx: 45, hz: 40, rot: 0, tag: 'hc_terminal' },
+  { c: P(1440, 920), hx: 60, hz: 50, rot: 0, tag: 'kakkanad_terminal' },
+  { c: P(-1880, 520), hx: 45, hz: 40, rot: 0, tag: 'bolgatty' },
+  { c: P(1480, 840), hx: 65, hz: 55, rot: 0, tag: 'infopark' },
   { c: P(-30, 1960), hx: 45, hz: 40, rot: 0, tag: 'kalamassery' },
   { c: P(410, 2020), hx: 75, hz: 65, rot: 0, tag: 'ksum' },
   { c: P(750, 2480), hx: 65, hz: 60, rot: 0, tag: 'alameen' },
@@ -371,6 +399,9 @@ export const ZONES = [
   { name: 'KALOOR', ml: 'കലൂർ', p: P(-800, 640), r: 330 },
   { name: 'NORTH RAILWAY', ml: 'നോർത്ത് റെയിൽവേ', p: P(-1240, 520), r: 220 },
   { name: 'MARINE DRIVE', ml: 'മറൈൻ ഡ്രൈവ്', p: P(-1580, 370), r: 260 },
+  { name: 'HIGH COURT TERMINAL', ml: 'ഹൈക്കോടതി ടെർമിനൽ', p: P(-1620, 390), r: 240 },
+  { name: 'KAKKANAD & INFOPARK', ml: 'കാക്കനാട് ഇൻഫോപാർക്ക്', p: P(1440, 920), r: 300 },
+  { name: 'BOLGATTY HARBOUR', ml: 'ബോൾഗാട്ടി ദ്വീപ്', p: P(-1880, 520), r: 260 },
   { name: 'CHANGAMPUZHA PARK', ml: 'ചങ്ങമ്പുഴ പാർക്ക്', p: P(-500, 1130), r: 170 },
   { name: 'EDAPPALLY', ml: 'ഇടപ്പള്ളി', p: P(-330, 1450), r: 240 },
   { name: 'KALAMASSERY', ml: 'കളമശ്ശേരി', p: P(-30, 1960), r: 360 },
@@ -398,4 +429,53 @@ export const PLACE_NAMES = {
   KOMBARA: { en: 'KOMBARA', ml: 'കൊമ്പാറ', hi: 'कोम्बारा' },
   ALAMEEN_GATE: { en: 'AL-AMEEN COLLEGE', ml: 'അൽ-അമീൻ കോളേജ്', hi: 'अल-अमीन कॉलेज' },
   CHIKOOS: { en: 'CHIKOOS HOTEL', ml: 'ചിക്കൂസ് ഹോട്ടൽ', hi: 'चिकूस होटल' },
+  W_EDGE_N: { en: 'HIGH COURT', ml: 'ഹൈക്കോടതി', hi: 'हाई कोर्ट' },
+  KKD_SEAPORT: { en: 'SEAPORT-AIRPORT RD', ml: 'സീപോർട്ട് എയർപോർട്ട് റോഡ്', hi: 'सीपोर्ट एयरपोर्ट रोड' },
+  KKD_TERM: { en: 'KAKKANAD', ml: 'കാക്കനാട്', hi: 'काक्कनाड' },
 };
+
+/**
+ * Returns a human-friendly real-world Kochi location string for any (x, z) world coordinate.
+ * Combines district zones with nearby landmarks for granular context.
+ */
+export function getLocationName(x, z) {
+  if (typeof x !== 'number' || typeof z !== 'number') return 'Kochi City';
+
+  // Check landmarks within 120m for high specificity (e.g. Jetty, Mall, Terminal)
+  let nearLandmark = null;
+  let minLmDist = Infinity;
+  for (const lm of Object.values(LANDMARKS)) {
+    const d = Math.hypot(x - lm.p[0], z - lm.p[1]);
+    if (d < 120 && d < minLmDist) {
+      minLmDist = d;
+      nearLandmark = lm.name;
+    }
+  }
+
+  // Find best district zone
+  let bestZone = null;
+  let bestRatio = Infinity;
+  let nearestZone = null;
+  let minZoneDist = Infinity;
+
+  for (const zItem of ZONES) {
+    const dist = Math.hypot(x - zItem.p[0], z - zItem.p[1]);
+    const ratio = dist / zItem.r;
+    if (ratio < 1 && ratio < bestRatio) {
+      bestRatio = ratio;
+      bestZone = zItem;
+    }
+    if (dist < minZoneDist) {
+      minZoneDist = dist;
+      nearestZone = zItem;
+    }
+  }
+
+  if (nearLandmark && bestZone) {
+    return `${bestZone.name} (${nearLandmark})`;
+  }
+  if (bestZone) return bestZone.name;
+  if (nearLandmark) return nearLandmark;
+  if (nearestZone) return nearestZone.name;
+  return 'Kochi Waterfront';
+}

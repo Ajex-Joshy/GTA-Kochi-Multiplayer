@@ -135,6 +135,7 @@ export function setupMultiplayerServer(io) {
         success: true,
         roomName: cleanName,
         playerId: socket.id,
+        hostId: socket.id,
         startingVehicle,
         players: Array.from(roomObj.players.values()),
       });
@@ -202,6 +203,7 @@ export function setupMultiplayerServer(io) {
           success: true,
           roomName: cleanName,
           playerId: socket.id,
+          hostId: roomObj.hostId,
           startingVehicle: roomObj.startingVehicle || 'porsche',
           players: Array.from(roomObj.players.values()),
         });
@@ -257,6 +259,7 @@ export function setupMultiplayerServer(io) {
         success: true,
         roomName: cleanName,
         playerId: socket.id,
+        hostId: roomObj.hostId,
         startingVehicle,
         players: Array.from(roomObj.players.values()),
       });
@@ -333,9 +336,9 @@ export function setupMultiplayerServer(io) {
 
         playerData.disconnectTimer = setTimeout(() => {
           permanentlyRemovePlayer(rName, socket.id);
-        }, 15000);
+        }, 45000);
 
-        // If all players are disconnected, schedule room destruction in 16 seconds
+        // If all players are disconnected, schedule room destruction in 60 seconds
         const hasConnected = Array.from(roomObj.players.values()).some((p) => !p.disconnected);
         if (!hasConnected && !roomObj.cleanupTimer) {
           roomObj.cleanupTimer = setTimeout(() => {
@@ -350,7 +353,7 @@ export function setupMultiplayerServer(io) {
                 io.emit('rooms_list', getPublicRoomList());
               }
             }
-          }, 16000);
+          }, 60000);
         }
       }
 

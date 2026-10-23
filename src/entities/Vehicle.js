@@ -18,8 +18,11 @@ export class Vehicle {
     this.visual = game.vehicles.create(this.type, colour, variant);
     this.model = this.visual.model;
     this.colour = colour;
+    this.isBoat = !!this.spec.isBoat;
     this.pos = new THREE.Vector3(x, 0, z);
-    this.pos.y = game.world.ground.height(x, z, 0.5);
+    this.pos.y = this.isBoat
+      ? (game.world?.terrain?.waterLevel ?? -0.9) + (this.type === 'water_metro' ? -0.22 : -0.12)
+      : game.world.ground.height(x, z, 0.5);
     this.heading = heading;
     this.vx = 0; // world-space velocity
     this.vz = 0;
@@ -120,6 +123,111 @@ export class Vehicle {
     let vl = this.vx * lx + this.vz * lz;
     const speedAbs = Math.abs(vf);
     const inWater = this.game.world.terrain.waterDistance(this.pos.x, this.pos.z) < -1 && this.pos.y < -0.3;
+
+    if (this.isBoat) {
+      // ---- Aquatic Watercraft Hydrodynamics (Kochi Water Metro & Speedboat)
+      let a = 0;
+      let braking = false;
+
+      // 1. Water thrust & drag
+      if (throttle > 0) {
+        const powerCurve = 1 - saturate(vf / spec.top) ** 1.8;
+        a = spec.accel * throttle * powerCurve;
+      } else if (throttle < 0) {
+        if (vf > 0.4) {
+          a = spec.brake * throttle;
+          braking = true;
+        } else {
+          a = spec.accel * 0.75 * throttle * (1 - saturate(-vf / spec.reverse));
+        }
+      }
+
+      const waterDrag = (spec.hydroDrag ?? 0.003) * vf * vf + (0.2 + (this.type === 'water_metro' ? 0.35 : 0.15)) * Math.abs(vf);
+      const resist = (waterDrag + (handbrake ? 6.0 : 0)) * dt;
+      vf += a * dt;
+      if (Math.abs(vf) <= resist && throttle === 0) vf = 0;
+      else vf -= Math.sign(vf) * Math.min(Math.abs(vf), resist);
+
+      // 2. Rudder & Stern Azimuthing Steering
+      const speedRatio = saturate(speedAbs / (spec.top * 0.8));
+      const lock = spec.steer * lerp(1.0, 0.48, speedRatio);
+      this.steer = damp(this.steer, steerIn * lock, 12, dt);
+      let yawRate = (vf / spec.wheelbase) * Math.tan(this.steer);
+      // Low-speed pod thruster turning
+      if (speedAbs < 1.8 && Math.abs(steerIn) > 0.05 && Math.abs(throttle) > 0.02) {
+        yawRate += steerIn * 0.45 * Math.sign(throttle || 1);
+      }
+      this.yawRate = yawRate;
+      this.heading += yawRate * dt;
+
+      // 3. Keel / Demi-Hull Lateral Resistance
+      const wx = fx * vf + lx * vl;
+      const wz = fz * vf + lz * vl;
+      const nfx = Math.sin(this.heading);
+      const nfz = Math.cos(this.heading);
+      const nlx = nfz;
+      const nlz = -nfx;
+      vf = wx * nfx + wz * nfz;
+      vl = wx * nlx + wz * nlz;
+      const boatLatGrip = this.type === 'water_metro' ? 11.5 : 7.0;
+      vl *= Math.exp(-boatLatGrip * dt);
+      this.vf = vf;
+      this.vl = vl;
+      this.vx = nfx * vf + nlx * vl;
+      this.vz = nfz * vf + nlz * vl;
+
+      // 4. Integrate & Collide with Jetties / Shorelines
+      this.pos.x += this.vx * dt;
+      this.pos.z += this.vz * dt;
+      this._collide(dt);
+
+      // Shoreline repulsion: push craft away from dry land into deep water
+      const dShore = this.game.world.terrain.waterDistance(this.pos.x, this.pos.z);
+      if (dShore > -1.5) {
+        const eps = 1.2;
+        const dX = (this.game.world.terrain.waterDistance(this.pos.x + eps, this.pos.z) - this.game.world.terrain.waterDistance(this.pos.x - eps, this.pos.z)) / (2 * eps);
+        const dZ = (this.game.world.terrain.waterDistance(this.pos.x, this.pos.z + eps) - this.game.world.terrain.waterDistance(this.pos.x, this.pos.z - eps)) / (2 * eps);
+        const gradLen = Math.hypot(dX, dZ) || 1;
+        const pushMag = (dShore - (-1.5)) * 12.0;
+        this.pos.x -= (dX / gradLen) * pushMag * dt;
+        this.pos.z -= (dZ / gradLen) * pushMag * dt;
+        const vDotGrad = this.vx * (dX / gradLen) + this.vz * (dZ / gradLen);
+        if (vDotGrad > 0) {
+          this.vx -= (dX / gradLen) * vDotGrad * 0.9;
+          this.vz -= (dZ / gradLen) * vDotGrad * 0.9;
+        }
+      }
+
+      // 5. Water Surface Tracking & Buoyancy Heave
+      const tSec = performance.now() * 0.001;
+      const wave = Math.sin(this.pos.x * 0.05 + tSec * 2.2) * 0.06 + Math.cos(this.pos.z * 0.05 + tSec * 1.8) * 0.04;
+      const draft = this.type === 'water_metro' ? -0.22 : -0.12;
+      const planingLift = this.type === 'speedboat' ? saturate(speedAbs / 14.0) * 0.22 : 0;
+      const targetY = -0.9 + draft + wave + planingLift;
+      this.pos.y = damp(this.pos.y, targetY, 14, dt);
+      this.airborne = false;
+      this.vy = 0;
+
+      // 6. Inward Banking on Turns & Planing Bow Trim
+      const bankCoeff = this.type === 'speedboat' ? -0.024 : -0.010;
+      const targetRoll = clamp(vf * this.yawRate * bankCoeff, -0.26, 0.26);
+      const bowRise = this.type === 'speedboat' ? clamp(a * 0.012 + saturate(speedAbs / 15.0) * 0.08, -0.04, 0.14) : clamp(a * 0.004, -0.02, 0.04);
+      const wavePitch = Math.cos(this.pos.z * 0.05 + tSec * 2.0) * 0.03;
+      this.pitch = damp(this.pitch, bowRise + wavePitch, 8, dt);
+      this.roll = damp(this.roll, targetRoll, 8, dt);
+      this.bodyPitch = this.pitch;
+      this.bodyRoll = this.roll;
+      this.accel = a;
+      this.brakeLight = damp(this.brakeLight, braking ? 1 : 0, 18, dt);
+
+      // 7. Dynamic Water Foam Wake & Bow Spray FX
+      if (this.game.waterWakeFX && speedAbs > 0.6) {
+        this.game.waterWakeFX.addWake(this.pos.x, this.pos.y, this.pos.z, this.heading, vf, this.radius, this.type);
+      }
+
+      this.sync();
+      return;
+    }
 
     // ---- Bugatti Launch Control System (W16 Quad-Turbo Staging)
     const isStationary = speedAbs < 2.5;
@@ -303,10 +411,10 @@ export class Vehicle {
     this.suspRollVel += rollForce * dt;
     this.suspRoll += this.suspRollVel * dt;
     this.bodyRoll = this.suspRoll;
-    this.spin += (vf / (this.model.wheels[0].r || 0.3)) * dt;
+    this.spin += (vf / (this.model.wheels?.[0]?.r || 0.3)) * dt;
 
     // Tyre effects (skid marks & smoke during drifts and hard braking)
-    if (this.occupied && this.game.tireFX) {
+    if (!this.isBoat && this.occupied && this.game.tireFX) {
       const isSkidding = (this.slip > 0.15 || (this.brakeLight > 0.55 && this.speed > 4.5)) && !this.airborne;
       if (isSkidding) {
         const hb = spec.wheelbase * 0.44;

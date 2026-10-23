@@ -4,7 +4,7 @@
 import { WATER, WORLD } from './layout.js';
 import { clamp, signedDistPolygon, distToPolyline } from '../utils/math.js';
 
-const CELL = 4;
+const CELL = 5;
 const MARGIN = 160;
 
 export class Terrain {

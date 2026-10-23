@@ -51,6 +51,17 @@ export const BUGATTI_PAINTS = [
   [0x141416, 5],  // Visible Carbon Black & French Blue
 ];
 
+export const WATER_METRO_PAINTS = [
+  [0x00a399, 90], // KWML Turquoise & White livery
+  [0x0077b6, 10], // Deep Blue Special
+];
+
+export const SPEEDBOAT_PAINTS = [
+  [0xdc141a, 40], // Racing Red & White
+  [0x0077b6, 30], // Marine Blue & White
+  [0xf5c312, 30], // Racing Yellow
+];
+
 export const SHIRTS = [0xf2f2ee, 0x9db7d6, 0x2f4f7a, 0xb84a3a, 0x4d7a4d, 0xd9c27a, 0x222326, 0x7a4d8a];
 
 export const VEHICLES = {
@@ -240,6 +251,40 @@ export const VEHICLES = {
     engine: { base: 105, range: 230 },
     traffic: 0.85,
     lean: 0.5,
+  },
+  water_metro: {
+    label: 'Kochi Water Metro',
+    isBoat: true,
+    accel: 2.8, // Twin electric pod thrusters
+    top: 11.5, // 12 knots (~22.5 km/h)
+    brake: 5.5, // Electric reverse thrust
+    reverse: 4.5,
+    steer: 0.48, // Azimuthing pod propulsion turning
+    wheelbase: 8.5,
+    grip: 6.0,
+    radius: 2.3,
+    camera: { dist: 19.0, height: 7.2 },
+    paints: WATER_METRO_PAINTS,
+    engine: { base: 45, range: 110, electric: true },
+    traffic: 0,
+    hydroDrag: 0.0035,
+  },
+  speedboat: {
+    label: 'Kerala Speedboat',
+    isBoat: true,
+    accel: 9.5, // Dual 250HP outboards (rapid planing acceleration)
+    top: 25.0, // 34+ knots (~63 km/h)
+    brake: 11.0,
+    reverse: 6.0,
+    steer: 0.75, // Responsive banked water carving
+    wheelbase: 3.8,
+    grip: 8.5,
+    radius: 1.25,
+    camera: { dist: 9.0, height: 3.0 },
+    paints: SPEEDBOAT_PAINTS,
+    engine: { base: 85, range: 240, outboard: true },
+    traffic: 0,
+    hydroDrag: 0.0018,
   },
 };
 

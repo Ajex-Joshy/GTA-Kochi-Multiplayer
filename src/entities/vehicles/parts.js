@@ -56,6 +56,11 @@ export const SURF = {
   carbon: { color: [0.04, 0.04, 0.05], surf: [0, 0.45, 0.35, 0] }, // Exposed weave carbon fibre
   bugattiBadgeRed: { color: [0.85, 0.04, 0.08], surf: [0, 0.18, 0.15, 0] }, // Bugatti Macaron red enamel
   titanium: { color: [0.65, 0.68, 0.72], surf: [0, 0.25, 0.95, 0] }, // Quad titanium exhaust finish
+  kwmTurquoise: { color: [0.0, 0.64, 0.60], surf: [0, 0.22, 0.45, 0] }, // Kochi Water Metro official turquoise livery
+  kwmDarkTeal: { color: [0.02, 0.32, 0.38], surf: [0, 0.25, 0.40, 0] }, // Hull keel trim
+  solarPanel: { color: [0.04, 0.09, 0.25], surf: [0, 0.15, 0.88, 0] }, // Photovoltaic rooftop array
+  speedBoatRed: { color: [0.92, 0.16, 0.18], surf: [1, 0.2, 0.4, 0] }, // Speedboat racing gelcoat
+  marineHull: { color: [0.95, 0.96, 0.98], surf: [0, 0.2, 0.25, 0] }, // Gelcoat white superstructure
 };
 
 export const WHITE_UV = [0.985, 0.015];

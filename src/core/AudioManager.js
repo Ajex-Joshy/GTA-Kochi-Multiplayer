@@ -305,6 +305,10 @@ export class AudioManager {
         this._busHorn(t);
         return;
       }
+      if (kind === 'ship' || kind === 'boat') {
+        this._shipHorn(t);
+        return;
+      }
       const f = kind === 'auto' ? [680, 860] : kind === 'bike' ? [520, 655] : [415, 523];
       h.a.frequency.setTargetAtTime(f[0], t, 0.005);
       h.b.frequency.setTargetAtTime(f[1], t, 0.005);
@@ -350,6 +354,17 @@ export class AudioManager {
       this._tone({ freq: n.f1 * 0.5, dur: n.dur, gain: 0.035, type: 'triangle', delay: n.del });
     }
     setTimeout(() => { this._busHornActive = false; }, 520);
+  }
+
+  _shipHorn(t) {
+    if (this._busHornActive) return;
+    this._busHornActive = true;
+    // Deep resonant maritime air horn blast (harmonic double tone: 164Hz & 207Hz)
+    this._tone({ freq: 164, freq2: 162, dur: 0.95, gain: 0.16, type: 'sawtooth', attack: 0.04 });
+    this._tone({ freq: 207, freq2: 205, dur: 0.95, gain: 0.12, type: 'sawtooth', attack: 0.04 });
+    this._tone({ freq: 82, freq2: 81, dur: 1.05, gain: 0.15, type: 'triangle', attack: 0.02 });
+    this._burst({ freq: 280, q: 2.5, dur: 0.95, gain: 0.08, type: 'bandpass' });
+    setTimeout(() => { this._busHornActive = false; }, 1050);
   }
 
   conductorWhistle() {
@@ -464,12 +479,26 @@ export class AudioManager {
         rpm = 0.64 + Math.sin(this.time * 28) * 0.04;
       }
       const f = spec.engine.base + spec.engine.range * rpm;
+      if (spec.engine.electric) {
+        e.osc1.type = 'sine';
+        e.osc2.type = 'triangle';
+        e.filter.frequency.setTargetAtTime(800 + rpm * 2200, t, 0.05);
+        e.roughGain.gain.setTargetAtTime(0.01, t, 0.1);
+      } else if (spec.engine.outboard) {
+        e.osc1.type = 'sawtooth';
+        e.osc2.type = 'square';
+        e.filter.frequency.setTargetAtTime(500 + rpm * 1800 + throttle * 900, t, 0.06);
+        e.roughGain.gain.setTargetAtTime(0.28, t, 0.1);
+      } else {
+        e.osc1.type = 'sawtooth';
+        e.osc2.type = 'square';
+        e.filter.frequency.setTargetAtTime(380 + rpm * 1500 + throttle * 900, t, 0.06);
+        e.roughGain.gain.setTargetAtTime(spec.engine.rough ? 0.5 : 0.12, t, 0.1);
+      }
       e.osc1.frequency.setTargetAtTime(f, t, 0.04);
       e.osc2.frequency.setTargetAtTime(f * 0.502, t, 0.04);
       e.sub.frequency.setTargetAtTime(f * 0.25, t, 0.04);
-      e.filter.frequency.setTargetAtTime(380 + rpm * 1500 + throttle * 900, t, 0.06);
-      e.gain.gain.setTargetAtTime(0.055 + throttle * 0.075 + rpm * 0.03 + (vehicle.launchArmed ? 0.04 : 0), t, 0.08);
-      e.roughGain.gain.setTargetAtTime(spec.engine.rough ? 0.5 : 0.12, t, 0.1);
+      e.gain.gain.setTargetAtTime((spec.engine.electric ? 0.04 : 0.055) + throttle * 0.075 + rpm * 0.03 + (vehicle.launchArmed ? 0.04 : 0), t, 0.08);
       e.roughFilter.frequency.setTargetAtTime(500 + rpm * 900, t, 0.1);
 
       // Quad-turbo spool whistling and blow-off

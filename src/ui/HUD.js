@@ -346,15 +346,33 @@ export class HUD {
     // Remote multiplayer players
     const mpBlips = this.game.remoteEntities?.getMinimapBlips();
     if (mpBlips && mpBlips.length > 0) {
+      const now = Date.now();
       for (const blip of mpBlips) {
         const [bx, by] = this.toMap(blip.x, blip.z);
-        ctx.fillStyle = '#00e5ff';
-        ctx.strokeStyle = '#002233';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        if (blip.isTracked) {
+          const pulse = 6.5 + Math.sin(now * 0.008) * 2.2;
+          ctx.strokeStyle = '#ffd700';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bx, by, pulse, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffea00';
+          ctx.strokeStyle = '#1a1400';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(bx, by, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#00e5ff';
+          ctx.strokeStyle = '#002233';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);

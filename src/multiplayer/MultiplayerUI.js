@@ -1,9 +1,13 @@
-// Multiplayer UI: Lobby, Room Browser, Create Room modal, In-Game HUD & Chat
+// Multiplayer UI: Lobby, Room Browser, Create Room modal, In-Game HUD, Players Roster & Chat
+
+import { getLocationName } from '../world/layout.js';
 
 export class MultiplayerUI {
   constructor(game, network) {
     this.game = game;
     this.network = network;
+    this.trackedPlayerId = null;
+    this._rosterTimer = null;
 
     this._createDOM();
     this._setupEvents();
@@ -31,6 +35,10 @@ export class MultiplayerUI {
 
         <!-- BROWSE ROOMS TAB -->
         <div id="mp-pane-browse" class="mp-pane">
+          <div class="mp-driver-quickbar">
+            <label>YOUR DRIVER NAME</label>
+            <input type="text" id="mp-browse-driver-name" maxlength="16" placeholder="Enter your driver name..." />
+          </div>
           <div class="mp-pane-toolbar">
             <span id="mp-rooms-count" class="mp-count-label">0 rooms active</span>
             <button id="mp-btn-refresh-rooms" class="mp-btn-secondary">🔄 Refresh</button>
@@ -63,6 +71,8 @@ export class MultiplayerUI {
               <select id="mp-select-vehicle">
                 <option value="porsche">Porsche 911 GT3 (Speed & Handling)</option>
                 <option value="bugatti">Bugatti Chiron (Hypercar 420+ km/h)</option>
+                <option value="water_metro">⚡ Kochi Water Metro (Electric Catamaran)</option>
+                <option value="speedboat">🚤 Kerala Speedboat (Twin-Outboard 35 Knots)</option>
                 <option value="komban">Komban Tourist Bus (DJ Sound & Lights)</option>
                 <option value="defender">Land Rover Defender (SUV)</option>
                 <option value="auto">Bajaj RE Auto Rickshaw</option>
@@ -81,16 +91,26 @@ export class MultiplayerUI {
           </form>
         </div>
 
-        <!-- JOIN PASSWORD PROMPT DIALOG -->
+        <!-- JOIN ROOM DIALOG (NAME & OPTIONAL PASSWORD) -->
         <div id="mp-join-dialog" class="mp-dialog hidden">
           <div class="mp-dialog-content">
-            <h3 id="mp-join-dialog-title">Enter Room Password</h3>
-            <p id="mp-join-dialog-sub">This room requires a password to enter.</p>
-            <input type="password" id="mp-join-dialog-input" placeholder="Password" />
+            <h3 id="mp-join-dialog-title">Join Room</h3>
+            <p id="mp-join-dialog-sub">Enter your driver name to join this room.</p>
+
+            <div class="mp-dialog-field">
+              <label>YOUR DRIVER NAME</label>
+              <input type="text" id="mp-join-driver-name" maxlength="16" placeholder="Enter your driver name" required />
+            </div>
+
+            <div id="mp-join-password-wrap" class="mp-dialog-field hidden">
+              <label>ROOM PASSWORD</label>
+              <input type="password" id="mp-join-dialog-input" maxlength="20" placeholder="Enter room password" />
+            </div>
+
             <div id="mp-join-dialog-error" class="mp-error hidden"></div>
             <div class="mp-dialog-actions">
-              <button id="mp-btn-dialog-cancel" class="mp-btn-secondary">Cancel</button>
-              <button id="mp-btn-dialog-confirm" class="mp-btn-primary">Join Room</button>
+              <button type="button" id="mp-btn-dialog-cancel" class="mp-btn-secondary">Cancel</button>
+              <button type="button" id="mp-btn-dialog-confirm" class="mp-btn-primary">🚀 Join Room</button>
             </div>
           </div>
         </div>
@@ -121,16 +141,51 @@ export class MultiplayerUI {
     statusHud.className = 'mp-status-pill hidden';
     statusHud.innerHTML = `
       <div class="mp-status-indicator"></div>
-      <div class="mp-status-info">
+      <div class="mp-status-info" id="mp-hud-info-clickable" title="Click to view all drivers & locations [Tab]">
         <div class="mp-status-room" id="mp-hud-room-name">ROOM: -</div>
         <div class="mp-status-meta">
           <span id="mp-hud-count">1 Driver</span> · <span id="mp-hud-ping">-- ms</span>
         </div>
       </div>
+      <button id="mp-btn-hud-players" class="mp-status-btn mp-btn-roster" title="View Players in Kochi [Tab]">👥 Drivers [Tab]</button>
       <button id="mp-btn-hud-chat" class="mp-status-btn" title="Open Chat (T)">💬 Chat [T]</button>
       <button id="mp-btn-hud-leave" class="mp-status-btn mp-btn-danger" title="Leave Room">✕ Leave</button>
     `;
     document.getElementById('hud')?.appendChild(statusHud);
+
+    // 2.5 In-Game Players Roster Modal
+    const playersModal = document.createElement('div');
+    playersModal.id = 'mp-players-modal';
+    playersModal.className = 'mp-modal-overlay hidden';
+    playersModal.innerHTML = `
+      <div class="mp-modal-card mp-roster-card">
+        <div class="mp-modal-header">
+          <div class="mp-badge">👥 KOCHI CONVOY · REAL-TIME ROSTER</div>
+          <h2 class="mp-title" id="mp-roster-room-title">DRIVERS IN ROOM</h2>
+          <p class="mp-sub">Live locations, status, speed, and vehicles of all connected drivers in Kochi.</p>
+          <button id="mp-btn-close-roster" class="mp-close-btn" title="Close (Tab or Esc)">✕</button>
+        </div>
+
+        <div class="mp-roster-toolbar">
+          <div class="mp-roster-summary">
+            <span id="mp-roster-count" class="mp-count-label">1 Active Driver</span>
+            <span class="mp-roster-dot-live"></span>
+            <span class="mp-roster-live-text">Live GPS Sync</span>
+          </div>
+          <div class="mp-roster-hint"><kbd>Tab</kbd> to toggle roster</div>
+        </div>
+
+        <div id="mp-players-list" class="mp-players-container">
+          <!-- Dynamic Player Cards rendered here -->
+        </div>
+
+        <div class="mp-roster-footer">
+          <button id="mp-btn-roster-chat" class="mp-btn-secondary" type="button">💬 Open Chat [T]</button>
+          <button id="mp-btn-roster-close" class="mp-btn-primary" type="button">Back to Cruise</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(playersModal);
 
     // 3. In-Game Chat Box
     const chatHud = document.createElement('div');
@@ -164,12 +219,19 @@ export class MultiplayerUI {
     const paneCreate = document.getElementById('mp-pane-create');
     const btnClose = document.getElementById('mp-btn-close-modal');
     const btnRefresh = document.getElementById('mp-btn-refresh-rooms');
-    const createForm = document.getElementById('mp-create-form');
-    const driverInput = document.getElementById('mp-input-driver-name');
+    const browseDriverInput = document.getElementById('mp-browse-driver-name');
+    const createDriverInput = document.getElementById('mp-input-driver-name');
 
-    if (driverInput) {
-      driverInput.value = this.network.playerName;
-    }
+    if (browseDriverInput) browseDriverInput.value = this.network.playerName;
+    if (createDriverInput) createDriverInput.value = this.network.playerName;
+
+    browseDriverInput?.addEventListener('input', (e) => {
+      this._setDriverName(e.target.value);
+    });
+
+    createDriverInput?.addEventListener('input', (e) => {
+      this._setDriverName(e.target.value);
+    });
 
     tabBrowse.addEventListener('click', () => {
       tabBrowse.classList.add('active');
@@ -199,7 +261,8 @@ export class MultiplayerUI {
     });
 
     // Create Room Submission
-    createForm.addEventListener('submit', async (e) => {
+    const createForm = document.getElementById('mp-create-form');
+    createForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errorEl = document.getElementById('mp-create-error');
       errorEl.classList.add('hidden');
@@ -261,6 +324,29 @@ export class MultiplayerUI {
       this.focusChat();
     });
 
+    // HUD Roster button & HUD info click
+    document.getElementById('mp-btn-hud-players')?.addEventListener('click', () => {
+      this.togglePlayersModal();
+    });
+
+    document.getElementById('mp-hud-info-clickable')?.addEventListener('click', () => {
+      this.togglePlayersModal();
+    });
+
+    // Roster Modal Close & Actions
+    document.getElementById('mp-btn-close-roster')?.addEventListener('click', () => {
+      this.closePlayersModal();
+    });
+
+    document.getElementById('mp-btn-roster-close')?.addEventListener('click', () => {
+      this.closePlayersModal();
+    });
+
+    document.getElementById('mp-btn-roster-chat')?.addEventListener('click', () => {
+      this.closePlayersModal();
+      this.focusChat();
+    });
+
     // Server Config Drawer events
     const btnToggleServer = document.getElementById('mp-btn-toggle-server-cfg');
     const drawer = document.getElementById('mp-server-cfg-drawer');
@@ -284,15 +370,29 @@ export class MultiplayerUI {
 
     // Global Key shortcuts
     window.addEventListener('keydown', (e) => {
+      const pModal = document.getElementById('mp-players-modal');
+
+      // Toggle Players Roster with 'Tab'
+      if (e.code === 'Tab' && this.network.currentRoom) {
+        if (!['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          this.togglePlayersModal();
+          return;
+        }
+      }
+
       // Toggle chat with 'T' or 'Enter'
       if ((e.code === 'KeyT' || e.code === 'Enter') && this.network.currentRoom) {
+        if (pModal && !pModal.classList.contains('hidden')) return;
         if (document.activeElement !== chatInput && !modal.classList.contains('hidden')) return;
         if (document.activeElement !== chatInput) {
           e.preventDefault();
           this.focusChat();
         }
       } else if (e.code === 'Escape') {
-        if (document.activeElement === chatInput) {
+        if (pModal && !pModal.classList.contains('hidden')) {
+          this.closePlayersModal();
+        } else if (document.activeElement === chatInput) {
           chatInput.blur();
           this.game.canvas.focus();
         } else if (!modal.classList.contains('hidden')) {
@@ -390,6 +490,11 @@ export class MultiplayerUI {
     });
 
     this.network.on('room_left', () => {
+      this.closePlayersModal();
+      if (this.trackedPlayerId) {
+        this.game.remoteEntities?.players?.get(this.trackedPlayerId)?.setTracked(false);
+        this.trackedPlayerId = null;
+      }
       document.getElementById('mp-status-hud')?.classList.add('hidden');
       document.getElementById('mp-chat-hud')?.classList.add('hidden');
       this.game.hud?.toast('Left multiplayer room.');
@@ -397,6 +502,10 @@ export class MultiplayerUI {
 
     this.network.on('player_joined', (player) => {
       this._updatePlayerCount();
+      const pModal = document.getElementById('mp-players-modal');
+      if (pModal && !pModal.classList.contains('hidden')) {
+        this._renderPlayersRoster();
+      }
       this.addChatMessage({
         senderName: 'SYSTEM',
         message: `${player.name} joined the room`,
@@ -406,6 +515,10 @@ export class MultiplayerUI {
 
     this.network.on('player_reconnected', (player) => {
       this._updatePlayerCount();
+      const pModal = document.getElementById('mp-players-modal');
+      if (pModal && !pModal.classList.contains('hidden')) {
+        this._renderPlayersRoster();
+      }
       this.addChatMessage({
         senderName: 'SYSTEM',
         message: `${player.name} reconnected`,
@@ -414,6 +527,10 @@ export class MultiplayerUI {
     });
 
     this.network.on('player_status_change', (data) => {
+      const pModal = document.getElementById('mp-players-modal');
+      if (pModal && !pModal.classList.contains('hidden')) {
+        this._renderPlayersRoster();
+      }
       if (data.disconnected) {
         this.addChatMessage({
           senderName: 'SYSTEM',
@@ -423,8 +540,24 @@ export class MultiplayerUI {
       }
     });
 
+    this.network.on('player_updated', () => {
+      const pModal = document.getElementById('mp-players-modal');
+      if (pModal && !pModal.classList.contains('hidden')) {
+        // Roster is active, update cards
+        this._renderPlayersRoster();
+      }
+    });
+
     this.network.on('player_left', (data) => {
       this._updatePlayerCount();
+      if (this.trackedPlayerId === data.id) {
+        this.trackedPlayerId = null;
+        this.game.hud?.toast(`Tracked driver left the room.`);
+      }
+      const pModal = document.getElementById('mp-players-modal');
+      if (pModal && !pModal.classList.contains('hidden')) {
+        this._renderPlayersRoster();
+      }
       this.addChatMessage({
         senderName: 'SYSTEM',
         message: `${data.name || 'A driver'} left the room`,
@@ -483,6 +616,8 @@ export class MultiplayerUI {
 
   _getVehicleLabel(type) {
     const labels = {
+      water_metro: 'Kochi Water Metro',
+      speedboat: 'Kerala Speedboat',
       bugatti: 'Bugatti Chiron',
       porsche: 'Porsche 911 GT3',
       komban: 'Komban Bus',
@@ -496,91 +631,114 @@ export class MultiplayerUI {
     return labels[type] || type || 'Porsche';
   }
 
+  _setDriverName(name) {
+    const clean = (name || '').trim().slice(0, 16);
+    if (!clean) return;
+    this.network.playerName = clean;
+    localStorage.setItem('kochi_mp_name', clean);
+
+    const bInput = document.getElementById('mp-browse-driver-name');
+    const cInput = document.getElementById('mp-input-driver-name');
+    const jInput = document.getElementById('mp-join-driver-name');
+
+    if (bInput && bInput.value !== clean && document.activeElement !== bInput) bInput.value = clean;
+    if (cInput && cInput.value !== clean && document.activeElement !== cInput) cInput.value = clean;
+    if (jInput && jInput.value !== clean && document.activeElement !== jInput) jInput.value = clean;
+  }
+
   _handleJoinRoomClick(room) {
-    const driverName = document.getElementById('mp-input-driver-name')?.value || this.network.playerName;
+    const dialog = document.getElementById('mp-join-dialog');
+    const dialogTitle = document.getElementById('mp-join-dialog-title');
+    const dialogSub = document.getElementById('mp-join-dialog-sub');
+    const driverInput = document.getElementById('mp-join-driver-name');
+    const passwordWrap = document.getElementById('mp-join-password-wrap');
+    const passwordInput = document.getElementById('mp-join-dialog-input');
+    const dialogError = document.getElementById('mp-join-dialog-error');
+    const btnConfirm = document.getElementById('mp-btn-dialog-confirm');
+    const btnCancel = document.getElementById('mp-btn-dialog-cancel');
+
+    dialogTitle.textContent = `Join "${room.name}"`;
+    const carLabel = this._getVehicleLabel(room.startingVehicle);
+    dialogSub.innerHTML = `Starting Vehicle: <strong>${carLabel}</strong> · ${room.playerCount}/${room.maxPlayers} Drivers · ${room.hasPassword ? '🔒 Password Required' : '🔓 Public Room'}`;
+
+    driverInput.value = this.network.playerName || '';
+    passwordInput.value = '';
+    dialogError.classList.add('hidden');
 
     if (room.hasPassword) {
-      // Show password prompt dialog
-      const dialog = document.getElementById('mp-join-dialog');
-      const dialogTitle = document.getElementById('mp-join-dialog-title');
-      const dialogInput = document.getElementById('mp-join-dialog-input');
-      const dialogError = document.getElementById('mp-join-dialog-error');
-      const btnConfirm = document.getElementById('mp-btn-dialog-confirm');
-      const btnCancel = document.getElementById('mp-btn-dialog-cancel');
-
-      dialogTitle.textContent = `Password for "${room.name}"`;
-      dialogInput.value = '';
-      dialogError.classList.add('hidden');
-      dialog.classList.remove('hidden');
-      dialogInput.focus();
-
-      const onConfirm = async () => {
-        const password = dialogInput.value.trim();
-        btnConfirm.disabled = true;
-        btnConfirm.textContent = 'Joining...';
-
-        try {
-          const res = await this.network.joinRoom({
-            roomName: room.name,
-            password,
-            playerName: driverName,
-          });
-
-          if (res.success) {
-            dialog.classList.add('hidden');
-            this.closeModal();
-            this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
-          } else {
-            dialogError.textContent = res.error || 'Failed to join';
-            dialogError.classList.remove('hidden');
-          }
-        } catch (err) {
-          dialogError.textContent = 'Error: ' + (err.message || 'Failed to join');
-          dialogError.classList.remove('hidden');
-        } finally {
-          btnConfirm.disabled = false;
-          btnConfirm.textContent = 'Join Room';
-        }
-      };
-
-      btnConfirm.onclick = onConfirm;
-      btnCancel.onclick = () => dialog.classList.add('hidden');
-      dialogInput.onkeydown = (e) => {
-        if (e.key === 'Enter') onConfirm();
-        if (e.key === 'Escape') dialog.classList.add('hidden');
-      };
+      passwordWrap.classList.remove('hidden');
     } else {
-      // Direct join
-      const joinBtn = document.querySelector(`.mp-btn-join[data-room="${room.name}"]`);
-      if (joinBtn) {
-        joinBtn.disabled = true;
-        joinBtn.textContent = 'Joining...';
+      passwordWrap.classList.add('hidden');
+    }
+
+    dialog.classList.remove('hidden');
+    driverInput.focus();
+    driverInput.select();
+
+    const onConfirm = async () => {
+      const enteredName = driverInput.value.trim();
+      if (!enteredName) {
+        dialogError.textContent = 'Please enter your driver name.';
+        dialogError.classList.remove('hidden');
+        driverInput.focus();
+        return;
       }
 
-      this.network
-        .joinRoom({
+      this._setDriverName(enteredName);
+
+      const password = room.hasPassword ? passwordInput.value.trim() : '';
+      if (room.hasPassword && !password) {
+        dialogError.textContent = 'Please enter the room password.';
+        dialogError.classList.remove('hidden');
+        passwordInput.focus();
+        return;
+      }
+
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = 'Joining...';
+
+      try {
+        const res = await this.network.joinRoom({
           roomName: room.name,
-          password: '',
-          playerName: driverName,
-        })
-        .then((res) => {
-          if (res.success) {
-            this.closeModal();
-            this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
-          } else {
-            alert(res.error || 'Failed to join room');
-          }
-        })
-        .catch((err) => {
-          alert('Join error: ' + (err.message || 'Unknown network error'));
-        })
-        .finally(() => {
-          if (joinBtn) {
-            joinBtn.disabled = false;
-            joinBtn.textContent = 'JOIN ROOM';
-          }
+          password,
+          playerName: enteredName,
         });
-    }
+
+        if (res.success) {
+          dialog.classList.add('hidden');
+          this.closeModal();
+          this._applyPlayerCar(res.startingVehicle || room.startingVehicle || 'porsche');
+        } else {
+          dialogError.textContent = res.error || 'Failed to join room';
+          dialogError.classList.remove('hidden');
+        }
+      } catch (err) {
+        dialogError.textContent = 'Error: ' + (err.message || 'Failed to join');
+        dialogError.classList.remove('hidden');
+      } finally {
+        btnConfirm.disabled = false;
+        btnConfirm.textContent = '🚀 Join Room';
+      }
+    };
+
+    btnConfirm.onclick = onConfirm;
+    btnCancel.onclick = () => dialog.classList.add('hidden');
+
+    driverInput.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        if (room.hasPassword) {
+          passwordInput.focus();
+        } else {
+          onConfirm();
+        }
+      }
+      if (e.key === 'Escape') dialog.classList.add('hidden');
+    };
+
+    passwordInput.onkeydown = (e) => {
+      if (e.key === 'Enter') onConfirm();
+      if (e.key === 'Escape') dialog.classList.add('hidden');
+    };
   }
 
   _applyPlayerCar(vehicleType) {
@@ -601,11 +759,24 @@ export class MultiplayerUI {
     }
 
     const targetType = vehicleType || 'porsche';
-    const newCar = this.game.vehicleManager.spawn(targetType, spot[0], spot[2], heading);
+    const isBoat = targetType === 'water_metro' || targetType === 'speedboat';
+    let posX = spot[0];
+    let posZ = spot[2];
+    let head = heading;
+
+    // If starting in a boat and currently on land, spawn in water at High Court Terminal jetty
+    if (isBoat && (this.game.world?.terrain?.waterDistance(posX, posZ) ?? 0) > -1.0) {
+      posX = -1625;
+      posZ = -390;
+      head = -Math.PI / 2;
+      p.teleport(posX, posZ, head);
+    }
+
+    const newCar = this.game.vehicleManager.spawn(targetType, posX, posZ, head);
     if (newCar) {
       p.enter(newCar);
       this.game.hud?.setDriving(newCar);
-      this.game.hud?.toast(`🚗 Starting vehicle: ${newCar.spec?.label || targetType}!`);
+      this.game.hud?.toast(`Starting vehicle: ${newCar.spec?.label || targetType}!`);
     }
   }
 
@@ -661,6 +832,10 @@ export class MultiplayerUI {
   openModal() {
     this.exitGameLock();
     document.getElementById('mp-modal')?.classList.remove('hidden');
+    const bInput = document.getElementById('mp-browse-driver-name');
+    const cInput = document.getElementById('mp-input-driver-name');
+    if (bInput) bInput.value = this.network.playerName;
+    if (cInput) cInput.value = this.network.playerName;
     this.network.refreshRooms();
   }
 
@@ -677,5 +852,246 @@ export class MultiplayerUI {
     } else {
       this.closeModal();
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // In-Game Players Roster Modal & GPS Tracking
+  // --------------------------------------------------------------------------
+
+  _getVehicleIcon(type) {
+    const icons = {
+      water_metro: '⚡ Kochi Water Metro',
+      speedboat: '🚤 Kerala Speedboat',
+      bugatti: '🏎️ Bugatti Chiron',
+      porsche: '🏎️ Porsche 911 GT3',
+      komban: '🚌 Komban Bus',
+      defender: '🚙 Defender SUV',
+      auto: '🛺 Auto Rickshaw',
+      sedan: '🚗 Ambassador',
+      hatchback: '🚐 Maruti Omni',
+      motorcycle: '🏍️ Superbike',
+      scooter: '🛵 Chetak Scooter',
+      walking: '🚶 On Foot (Walking)',
+    };
+    return icons[type] || '🚗 ' + (type || 'Car');
+  }
+
+  openPlayersModal() {
+    this.exitGameLock();
+    const modal = document.getElementById('mp-players-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    this._renderPlayersRoster();
+
+    if (this._rosterTimer) clearInterval(this._rosterTimer);
+    this._rosterTimer = setInterval(() => {
+      this._renderPlayersRoster();
+    }, 350);
+  }
+
+  closePlayersModal() {
+    if (this._rosterTimer) {
+      clearInterval(this._rosterTimer);
+      this._rosterTimer = null;
+    }
+    const modal = document.getElementById('mp-players-modal');
+    if (modal) modal.classList.add('hidden');
+    this.game.canvas.focus();
+  }
+
+  togglePlayersModal() {
+    const modal = document.getElementById('mp-players-modal');
+    if (modal?.classList.contains('hidden')) {
+      this.openPlayersModal();
+    } else {
+      this.closePlayersModal();
+    }
+  }
+
+  _renderPlayersRoster() {
+    const listEl = document.getElementById('mp-players-list');
+    const titleEl = document.getElementById('mp-roster-room-title');
+    const countEl = document.getElementById('mp-roster-count');
+    if (!listEl) return;
+
+    if (titleEl && this.network.currentRoom) {
+      titleEl.textContent = `ROOM: ${this.network.currentRoom.toUpperCase()}`;
+    }
+
+    const localPlayer = this.game.player;
+    const remotePlayersMap = this.game.remoteEntities?.players || new Map();
+    const totalCount = remotePlayersMap.size + 1;
+
+    if (countEl) {
+      countEl.textContent = `${totalCount} ${totalCount === 1 ? 'Active Driver' : 'Active Drivers'}`;
+    }
+
+    // Local player status
+    const localPos = localPlayer?.pos || { x: 0, y: 0, z: 0 };
+    const localVehicle = localPlayer?.vehicle;
+    const isLocalDriving = !!localVehicle;
+    const localVehicleType = localVehicle?.spec?.id || (isLocalDriving ? 'porsche' : 'walking');
+    const isMarineLocal = localVehicle?.spec?.category === 'marine' || localVehicleType === 'water_metro' || localVehicleType === 'speedboat';
+    const localKmh = isLocalDriving ? Math.round(Math.abs(localVehicle.speed || 0) * 3.6) : Math.round(Math.abs(localPlayer?.speed || 0) * 3.6);
+    const localSpeedStr = isMarineLocal ? `${Math.round(localKmh * 0.539957)} Knots` : `${localKmh} km/h`;
+    const localLocation = getLocationName(localPos.x, localPos.z);
+
+    let html = `
+      <!-- LOCAL PLAYER CARD -->
+      <div class="mp-player-card local-player">
+        <div class="mp-player-left">
+          <div class="mp-player-avatar">
+            <span class="mp-dot-online"></span>
+            <span class="mp-avatar-initial">${(this.network.playerName || 'D')[0].toUpperCase()}</span>
+          </div>
+          <div class="mp-player-main">
+            <div class="mp-player-name-row">
+              <strong class="mp-player-name">${this.network.playerName || 'Driver'}</strong>
+              <span class="mp-badge-tag mp-badge-you">YOU</span>
+              ${this.network.isHost ? '<span class="mp-badge-tag mp-badge-host" title="Room Host">👑 HOST</span>' : ''}
+            </div>
+            <div class="mp-player-details">
+              <span class="mp-vehicle-badge">${this._getVehicleIcon(localVehicleType)}</span>
+              <span class="mp-speed-badge">⚡ ${isLocalDriving ? localSpeedStr : 'Walking'}</span>
+            </div>
+            <div class="mp-player-location">
+              <span class="mp-loc-pin">📍</span> ${localLocation}
+            </div>
+          </div>
+        </div>
+        <div class="mp-player-right">
+          <span class="mp-status-pill-online">ACTIVE</span>
+        </div>
+      </div>
+    `;
+
+    // REMOTE PLAYERS
+    if (remotePlayersMap.size === 0) {
+      html += `
+        <div class="mp-empty-roster-hint">
+          <p>No other drivers in this room yet.</p>
+          <small>Share room name "<strong>${this.network.currentRoom || 'Kochi'}</strong>" with friends to cruise together!</small>
+        </div>
+      `;
+    } else {
+      for (const p of remotePlayersMap.values()) {
+        const distM = Math.round(Math.hypot(p.pos.x - localPos.x, p.pos.z - localPos.z));
+        const distStr = distM < 1000 ? `${distM} m away` : `${(distM / 1000).toFixed(1)} km away`;
+        const isBoat = p.vehicleType === 'water_metro' || p.vehicleType === 'speedboat';
+        const kmh = Math.round(Math.abs(p.speed || 0) * 3.6);
+        const speedDisplay = isBoat ? `${Math.round(kmh * 0.539957)} Knots` : `${kmh} km/h`;
+        const loc = getLocationName(p.pos.x, p.pos.z);
+        const isHost = this.network.hostId === p.id;
+        const isTracked = this.trackedPlayerId === p.id;
+
+        html += `
+          <div class="mp-player-card ${isTracked ? 'is-tracked' : ''}" data-player-id="${p.id}">
+            <div class="mp-player-left">
+              <div class="mp-player-avatar">
+                <span class="${p.disconnected ? 'mp-dot-reconnecting' : 'mp-dot-online'}"></span>
+                <span class="mp-avatar-initial">${(p.name || 'D')[0].toUpperCase()}</span>
+              </div>
+              <div class="mp-player-main">
+                <div class="mp-player-name-row">
+                  <strong class="mp-player-name">${p.name}</strong>
+                  ${isHost ? '<span class="mp-badge-tag mp-badge-host" title="Room Host">👑 HOST</span>' : ''}
+                  ${isTracked ? '<span class="mp-badge-tag mp-badge-tracked">🎯 TRACKED</span>' : ''}
+                </div>
+                <div class="mp-player-details">
+                  <span class="mp-vehicle-badge">${this._getVehicleIcon(p.vehicleType)}</span>
+                  <span class="mp-speed-badge">⚡ ${p.driving ? speedDisplay : 'Walking'}</span>
+                  <span class="mp-distance-badge">📏 ${distStr}</span>
+                </div>
+                <div class="mp-player-location">
+                  <span class="mp-loc-pin">📍</span> ${loc}
+                </div>
+              </div>
+            </div>
+            <div class="mp-player-right">
+              <div class="mp-player-actions">
+                <button class="mp-btn-action mp-btn-track ${isTracked ? 'active' : ''}" data-action="track" data-id="${p.id}" title="${isTracked ? 'Stop tracking' : 'Track on Minimap GPS'}">
+                  ${isTracked ? '📍 Tracked' : '🧭 Track'}
+                </button>
+                <button class="mp-btn-action mp-btn-teleport" data-action="teleport" data-id="${p.id}" title="Teleport to cruise near ${p.name}">
+                  ⚡ Meet
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    listEl.innerHTML = html;
+
+    // Attach click listeners to Track and Teleport buttons
+    listEl.querySelectorAll('.mp-btn-action').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const playerId = btn.dataset.id;
+        const targetPlayer = remotePlayersMap.get(playerId);
+        if (!targetPlayer) return;
+
+        if (action === 'track') {
+          this.toggleTrackPlayer(playerId);
+        } else if (action === 'teleport') {
+          this.teleportNearPlayer(targetPlayer);
+        }
+      });
+    });
+  }
+
+  toggleTrackPlayer(playerId) {
+    const remotePlayersMap = this.game.remoteEntities?.players;
+    const targetPlayer = remotePlayersMap?.get(playerId);
+
+    if (this.trackedPlayerId === playerId) {
+      // Untrack
+      targetPlayer?.setTracked(false);
+      this.trackedPlayerId = null;
+      this.game.hud?.toast('Untracked player.');
+    } else {
+      // Clear previous
+      if (this.trackedPlayerId && remotePlayersMap?.has(this.trackedPlayerId)) {
+        remotePlayersMap.get(this.trackedPlayerId).setTracked(false);
+      }
+      this.trackedPlayerId = playerId;
+      targetPlayer?.setTracked(true);
+      const loc = getLocationName(targetPlayer.pos.x, targetPlayer.pos.z);
+      this.game.hud?.toast(`🧭 Tracking ${targetPlayer.name} (${loc}) on GPS!`);
+    }
+
+    this._renderPlayersRoster();
+  }
+
+  teleportNearPlayer(targetPlayer) {
+    if (!targetPlayer) return;
+    const p = this.game.player;
+    if (!p) return;
+
+    // Offset ~6.5 meters behind target player
+    const offsetHead = targetPlayer.heading || 0;
+    const offsetX = -Math.sin(offsetHead) * 6.5;
+    const offsetZ = -Math.cos(offsetHead) * 6.5;
+    const targetX = targetPlayer.pos.x + offsetX;
+    const targetZ = targetPlayer.pos.z + offsetZ;
+
+    const v = p.vehicle;
+    if (v) {
+      const isMarine = v.spec?.category === 'marine' || v.spec?.id === 'water_metro' || v.spec?.id === 'speedboat';
+      const targetY = isMarine ? -0.85 : (this.game.world?.ground?.height(targetX, targetZ, 60, 100) || 0);
+      v.pos.set(targetX, targetY, targetZ);
+      v.heading = offsetHead;
+      v.vx = v.vz = v.vf = v.vl = 0;
+      v.sync();
+    } else {
+      p.teleport(targetX, targetZ, offsetHead);
+    }
+
+    this.game.cameraController?.snapBehind(offsetHead);
+    this.closePlayersModal();
+    const loc = getLocationName(targetPlayer.pos.x, targetPlayer.pos.z);
+    this.game.hud?.toast(`⚡ Teleported near ${targetPlayer.name} at ${loc}!`);
   }
 }
