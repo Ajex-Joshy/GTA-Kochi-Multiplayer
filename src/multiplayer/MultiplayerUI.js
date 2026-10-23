@@ -94,6 +94,23 @@ export class MultiplayerUI {
             </div>
           </div>
         </div>
+
+        <!-- SERVER STATUS & CONFIG BAR -->
+        <div class="mp-server-bar">
+          <div class="mp-server-status">
+            <span id="mp-server-dot" class="mp-server-dot red"></span>
+            <span id="mp-server-status-text">Connecting to server...</span>
+          </div>
+          <button id="mp-btn-toggle-server-cfg" class="mp-btn-server-cfg" type="button">⚙️ Server URL</button>
+        </div>
+        <div id="mp-server-cfg-drawer" class="mp-server-cfg-drawer hidden">
+          <label>BACKEND WEBSOCKET SERVER URL</label>
+          <div class="mp-server-input-group">
+            <input type="url" id="mp-input-server-url" placeholder="e.g. https://your-server.onrender.com" />
+            <button id="mp-btn-save-server" class="mp-btn-primary" type="button">Connect</button>
+          </div>
+          <small class="mp-server-hint">Vercel is static-only. The Node/Socket.IO backend must run on a service like Render or Railway.</small>
+        </div>
       </div>
     `;
     document.body.appendChild(modal);
@@ -239,6 +256,27 @@ export class MultiplayerUI {
       this.focusChat();
     });
 
+    // Server Config Drawer events
+    const btnToggleServer = document.getElementById('mp-btn-toggle-server-cfg');
+    const drawer = document.getElementById('mp-server-cfg-drawer');
+    const inputServer = document.getElementById('mp-input-server-url');
+    const btnSaveServer = document.getElementById('mp-btn-save-server');
+
+    if (inputServer) {
+      inputServer.value = this.network.serverUrl || localStorage.getItem('kochi_mp_server') || '';
+    }
+
+    btnToggleServer?.addEventListener('click', () => {
+      drawer?.classList.toggle('hidden');
+    });
+
+    btnSaveServer?.addEventListener('click', () => {
+      const url = inputServer?.value?.trim();
+      this.network.setServerUrl(url);
+      drawer?.classList.add('hidden');
+      this.game.hud?.toast(`Connecting to ${url || 'default'}...`);
+    });
+
     // Global Key shortcuts
     window.addEventListener('keydown', (e) => {
       // Toggle chat with 'T' or 'Enter'
@@ -263,6 +301,39 @@ export class MultiplayerUI {
   }
 
   _setupNetworkListeners() {
+    const updateServerStatus = (connected, detail) => {
+      const dot = document.getElementById('mp-server-dot');
+      const text = document.getElementById('mp-server-status-text');
+      if (dot && text) {
+        if (connected) {
+          dot.className = 'mp-server-dot green';
+          text.textContent = `Online (${this.network.serverUrl || 'local'})`;
+        } else {
+          dot.className = 'mp-server-dot red';
+          text.textContent = detail ? `Offline: ${detail}` : 'Not connected to server';
+        }
+      }
+    };
+
+    if (this.network.connected) {
+      updateServerStatus(true);
+    } else {
+      updateServerStatus(false, 'Connecting...');
+    }
+
+    this.network.on('connected', (data) => {
+      updateServerStatus(true, data?.url);
+      document.getElementById('mp-create-error')?.classList.add('hidden');
+    });
+
+    this.network.on('connect_error', () => {
+      updateServerStatus(false, 'Cannot reach server');
+    });
+
+    this.network.on('disconnected', () => {
+      updateServerStatus(false, 'Disconnected');
+    });
+
     this.network.on('rooms_list', (rooms) => {
       this._renderRooms(rooms);
     });

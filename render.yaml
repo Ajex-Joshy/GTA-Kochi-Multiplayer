@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: gta-kochi-multiplayer-server
+    env: node
+    plan: free
+    buildCommand: pnpm install
+    startCommand: node server/standalone.js
+    envVars:
+      - key: PORT
+        value: 10000

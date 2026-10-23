@@ -14,6 +14,7 @@ export class NetworkManager {
     this.roomList = [];
     this.listeners = new Map();
 
+    this.serverUrl = null;
     this._lastSendTime = 0;
     this._sendInterval = 1000 / 25; // 25 Hz state sync rate
     this._pingTimer = null;
@@ -31,24 +32,56 @@ export class NetworkManager {
     }
   }
 
+  setServerUrl(url) {
+    const clean = (url || '').trim();
+    if (this.socket) {
+      this.socket.disconnect();
+      this.socket = null;
+    }
+    this.connected = false;
+    this.currentRoom = null;
+    if (clean) {
+      localStorage.setItem('kochi_mp_server', clean);
+    } else {
+      localStorage.removeItem('kochi_mp_server');
+    }
+    this.connect(clean);
+  }
+
   connect(serverUrl) {
     if (this.socket) return;
 
-    const url = serverUrl || window.location.origin;
-    console.log(`[Multiplayer] Connecting to ${url}...`);
+    const envUrl = import.meta.env?.VITE_MULTIPLAYER_URL;
+    const storedUrl = localStorage.getItem('kochi_mp_server');
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+    let url = serverUrl || storedUrl || envUrl;
+    if (!url) {
+      url = isLocalhost ? window.location.origin : 'https://gta-kochi-multiplayer.onrender.com';
+    }
+
+    this.serverUrl = url;
+    console.log(`[Multiplayer] Connecting to server at: ${url}`);
 
     this.socket = io(url, {
       reconnectionAttempts: 10,
       reconnectionDelay: 1000,
       transports: ['websocket', 'polling'],
+      timeout: 10000,
     });
 
     this.socket.on('connect', () => {
       this.connected = true;
       this.playerId = this.socket.id;
       console.log(`[Multiplayer] Connected! Socket ID: ${this.socket.id}`);
-      this.emitLocal('connected', { id: this.socket.id });
+      this.emitLocal('connected', { id: this.socket.id, url: this.serverUrl });
       this._startPing();
+    });
+
+    this.socket.on('connect_error', (err) => {
+      this.connected = false;
+      console.warn('[Multiplayer] Connection error:', err.message);
+      this.emitLocal('connect_error', { error: err.message, url: this.serverUrl });
     });
 
     this.socket.on('disconnect', () => {
