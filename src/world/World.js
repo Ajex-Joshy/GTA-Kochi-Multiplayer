@@ -183,6 +183,20 @@ export class World {
       placeOn(lm.bolgattyPalaceFrame, 'porsche', 12.0, 18.0, 0, 0x1e3a8a, 2);   // Royal Porsche at Bolgatty Palace
       placeOn(lm.bolgattyPalaceFrame, 'defender', 16.0, 18.0, 0, 0x374151, 1);  // Luxury Defender at Bolgatty Palace
     }
+    if (lm.vallarpadamFrame) {
+      placeOn(lm.vallarpadamFrame, 'suv', 8.0, 28.0, 0, 0xf2f2ee, 0);           // Pilgrim White SUV at Vallarpadam Basilica
+      placeOn(lm.vallarpadamFrame, 'sedan', 14.0, 28.0, 0, 0x9a1414, 0);         // Red Sedan at Vallarpadam
+      placeOn(lm.vallarpadamFrame, 'auto', 20.0, 28.0, 0, 0xf5c312, 0);          // Auto rickshaw at Vallarpadam
+    }
+    if (lm.icttFrame) {
+      placeOn(lm.icttFrame, 'defender', -32.0, 26.0, Math.PI / 2, 0x111215, 0); // Port Security Defender at ICTT
+      placeOn(lm.icttFrame, 'suv', -32.0, 34.0, Math.PI / 2, 0x6d7075, 0);      // Port Operations SUV at ICTT
+    }
+    if (lm.asterFrame) {
+      placeOn(lm.asterFrame, 'suv', 22.0, -22.0, 0, 0xf2f2ee, 0);               // Aster Hospital Medical Response SUV
+      placeOn(lm.asterFrame, 'porsche', 28.0, -22.0, 0, 0x1f3f78, 1);           // Doctor's Blue Porsche 911
+      placeOn(lm.asterFrame, 'speedboat', -46.0, 0.0, Math.PI / 2, 0x00a399, 0); // Aster Waterfront Private Speedboat
+    }
 
     vm.setParking(this.city.parking, 0.42 * (this.quality.parked ?? 1));
   }

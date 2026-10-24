@@ -66,8 +66,9 @@ export class Landmarks {
       kwmWhite: flat([0.96, 0.96, 0.97]),
       pontoonGrey: flat([0.38, 0.40, 0.42]),
       fenderBlack: flat([0.08, 0.08, 0.09]),
+      helipadYellow: flat([0.96, 0.82, 0.12]),
     });
-    this.signs = new SignSheets(15);
+    this.signs = new SignSheets(18);
     this._drawSigns();
     this.signLayers = this.signs.sheets.map((s, i) => atlas.add(`sign${i}`, s.canvas, { rough: 0.55, metal: 0.05 }));
   }
@@ -651,6 +652,101 @@ export class Landmarks {
       fitText(c, 'BOLGATTY PALACE & ISLAND RESORT', w / 2, 102, w - 40, 32, 800);
       c.fillStyle = '#94a3b8';
       fitText(c, 'HERITAGE HOTEL · KTDC ESTD. 1744', w / 2, 138, w - 60, 20, 600);
+    });
+
+    // National Shrine Basilica of Our Lady of Ransom, Vallarpadam
+    s.add('vallarpadam_basilica', 960, 200, (c, w, h) => {
+      c.fillStyle = '#7f1d1d';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.strokeStyle = '#facc15';
+      c.lineWidth = 5;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fde047';
+      c.textAlign = 'center';
+      fitText(c, 'വല്ലാർപാടം ദേശീയ തീർത്ഥാടന ബസിലിക്ക', w / 2, 50, w - 60, 42, 800);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'NATIONAL SHRINE BASILICA OF OUR LADY OF RANSOM', w / 2, 110, w - 60, 42, 900);
+      c.fillStyle = '#fef08a';
+      fitText(c, 'VALLARPADAM  ·  ESTD. 1524 PORTUGUESE MARIAN SHRINE', w / 2, 160, w - 80, 26, 600);
+    });
+
+    // DP World Cochin - Vallarpadam ICTT Container Port
+    s.add('ictt_vallarpadam', 960, 200, (c, w, h) => {
+      c.fillStyle = '#0b192c';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#f97316';
+      c.fillRect(0, 0, w, 6);
+      c.strokeStyle = '#06b6d4';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#f97316';
+      c.textAlign = 'center';
+      fitText(c, 'DP WORLD KOCHI · ഇൻ്റർനാഷണൽ കണ്ടെയ്നർ ടെർമിനൽ', w / 2, 50, w - 60, 36, 800);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'INTERNATIONAL CONTAINER TRANSSHIPMENT TERMINAL', w / 2, 110, w - 60, 42, 900);
+      c.fillStyle = '#38bdf8';
+      fitText(c, 'ICTT VALLARPADAM  ·  COCHIN PORT AUTHORITY', w / 2, 160, w - 80, 26, 700);
+    });
+
+    // Aster Medcity Hospital
+    s.add('aster_medcity', 960, 200, (c, w, h) => {
+      c.fillStyle = '#0f2942';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.strokeStyle = '#0ea5e9';
+      c.lineWidth = 5;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#38bdf8';
+      c.textAlign = 'center';
+      fitText(c, 'ആസ്റ്റർ മെഡ്സിറ്റി · മൾട്ടി സ്പെഷ്യാലിറ്റി ഹോസ്പിറ്റൽ', w / 2, 50, w - 60, 36, 800);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'ASTER MEDCITY · KOCHI', w / 2, 112, w - 60, 48, 900);
+      c.fillStyle = '#7dd3fc';
+      fitText(c, "QUATERNARY CARE  ·  WE'LL TREAT YOU WELL  ·  24x7", w / 2, 162, w - 80, 26, 700);
+    });
+
+    // Aster Medcity Emergency Bay
+    s.add('aster_emergency', 600, 180, (c, w, h) => {
+      c.fillStyle = '#dc2626';
+      roundRect(c, 0, 0, w, h, 6);
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'EMERGENCY & TRAUMA CARE · 24/7', w / 2, 60, w - 40, 46, 900);
+      c.fillStyle = '#fef08a';
+      fitText(c, 'തീവ്രപരിചരണ വിഭാഗം · AMBULANCE ENTRANCE', w / 2, 120, w - 40, 28, 700);
+    });
+
+    // NHAI Container Road Direction Gantries
+    s.add('dir_CONTAINER_s', 640, 240, (c, w, h) => {
+      c.fillStyle = '#065f46';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fef08a';
+      fitText(c, '↑ വല്ലാർപാടം കണ്ടെയ്നർ ടെർമിനൽ · ICTT (1.5 km)', w / 2, 50, w - 30, 28, 700);
+      c.fillStyle = '#ffffff';
+      fitText(c, '← ബോൾഗാട്ടി പാലസ് & ജെട്ടി · BOLGATTY (0.8 km)', w / 2, 115, w - 30, 28, 700);
+      fitText(c, '→ വൈപ്പിൻ ദ്വീപ് · VYPEEN ISLAND (2.0 km)', w / 2, 180, w - 30, 28, 700);
+    });
+
+    s.add('dir_CONTAINER_n', 640, 240, (c, w, h) => {
+      c.fillStyle = '#065f46';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fef08a';
+      fitText(c, '↑ ആസ്റ്റർ മെഡ്സിറ്റി · ASTER MEDCITY (2.5 km)', w / 2, 50, w - 30, 28, 700);
+      c.fillStyle = '#ffffff';
+      fitText(c, '↑ ചേരാനല്ലൂർ ജംഗ്ഷൻ · CHERANALLOOR (3.2 km)', w / 2, 115, w - 30, 28, 700);
+      fitText(c, '➔ കളമശ്ശേരി / ഇടപ്പള്ളി · KALAMASSERY / NH 544', w / 2, 180, w - 30, 28, 700);
     });
   }
 
@@ -2059,6 +2155,9 @@ export class Landmarks {
     this._kakkanadTerminal();
     this._bolgattyTerminal();
     this._bolgattyPalace();
+    this._vallarpadamBasilica();
+    this._vallarpadamICTT();
+    this._asterMedcity();
   }
 
   _buildFloatingPontoon(fr, px, pz, len = 34, wid = 7.5, name = 'dock') {
@@ -2409,6 +2508,172 @@ export class Landmarks {
     this.slab('asphalt', fr, 14, 0.08, 18, 14, 10, 2.5);
     this.paved(fr, 14, 18, 14, 10);
   }
+
+  // 6. National Shrine Basilica of Our Lady of Ransom, Vallarpadam (Estd. 1524)
+  _vallarpadamBasilica() {
+    const c = LANDMARKS.vallarpadam_basilica?.p || P(-2280, 760);
+    const fr = frame(c[0], c[1], 1, 0);
+    this.vallarpadamFrame = fr;
+
+    // 1. Grand Pilgrim Plaza & Sacred Grotto Courtyard
+    this.slab('lawn', fr, 0, 0.08, 0, 70, 70, 2.5);
+    this.slab('pavers', fr, 16, 0.12, 0, 36, 44, 1.5);
+    this.paved(fr, 16, 0, 36, 44);
+
+    // 2. Central Basilica Nave (Portuguese-Gothic white facade with terracotta roof)
+    const naveW = 20;
+    const naveD = 36;
+    const naveH = 15;
+    this.box('white', fr, -8, 0, 0, naveW, naveH, naveD);
+    this.box('terracotta', fr, -8, naveH, 0, naveW + 2, 3.2, naveD + 2); // Gothic high-pitched tile roof
+    this.solid(fr, -8, 0, naveW, naveD, naveH + 3, 'vallarpadam-nave');
+
+    // 3. Iconic Twin Gothic Belfries (rising 28m on North and South corners of front facade)
+    for (const bZ of [-14, 14]) {
+      this.box('white', fr, 3.5, 0, bZ, 7, 22, 7);
+      this.solid(fr, 3.5, bZ, 7, 7, 22, `vallarpadam-tower-${bZ}`);
+      this.box('black', fr, 3.5, 17, bZ, 7.2, 3.5, 4.5);
+      this.box('terracotta', fr, 3.5, 22, bZ, 6.2, 5.0, 6.2);
+      this.cylinder('alameenGold', fr, 3.5, 27, bZ, 0.2, 0.05, 3.2, 4, { cap: true });
+      this.cylinder('alameenGold', fr, 3.5, 29, bZ, 0.08, 0.08, 1.4, 4, { cap: true });
+    }
+
+    // Grand arched basilica portal & rose window
+    this.box('white', fr, 2.5, 0, 0, 4.5, 9.0, 18);
+    this.cylinder('white', fr, 4.8, 4.5, 0, 3.8, 3.8, 0.4, 16, { cap: true });
+    this.cylinder('kwmTeal', fr, 4.9, 4.5, 0, 3.2, 3.2, 0.3, 16, { cap: true });
+    this.sign('vallarpadam_basilica', fr, 4.8, 9.5, 0, 14.0, 'X', true);
+
+    // 4. Miraculous Marian Grotto Shrine in front courtyard
+    this.box('concreteLm', fr, 20, 0.12, 0, 8, 4.5, 8);
+    this.cylinder('concreteLm', fr, 20, 2.2, 0, 2.6, 2.6, 3.5, 12, { cap: true });
+    this.cylinder('white', fr, 20, 1.2, 0, 0.5, 0.4, 1.6, 8, { cap: true });
+    this.cylinder('lamp', fr, 20, 0.8, -1.2, 0.1, 0.1, 0.4, 6, { cap: true });
+
+    // 5. Pilgrim coach & visitor parking on south side
+    this.slab('asphalt', fr, 16, 0.08, 28, 28, 16, 2.5);
+    this.paved(fr, 16, 28, 28, 16);
+    this.park(fr, 8, 28, 0, 'car');
+    this.park(fr, 14, 28, 0, 'car');
+    this.park(fr, 20, 28, 0, 'auto');
+  }
+
+  // 7. DP World Cochin - Vallarpadam International Container Transshipment Terminal (ICTT)
+  _vallarpadamICTT() {
+    const c = LANDMARKS.vallarpadam_ictt?.p || P(-2200, 1080);
+    const fr = frame(c[0], c[1], -1, 0);
+    this.icttFrame = fr;
+
+    // 1. Heavy industrial reinforced concrete port apron
+    this.slab('concreteLm', fr, 0, 0.12, 0, 80, 110, 4.0);
+    this.paved(fr, 0, 0, 80, 110);
+    this.box('black', fr, 36, -0.4, 0, 2.5, 1.2, 110);
+
+    // 2. Giant Ship-to-Shore (STS) Rail-Mounted Container Gantry Cranes (42m high)
+    for (const cz of [-32, 28]) {
+      const legW = 1.2;
+      for (const lx of [20, 32]) {
+        for (const lz of [-5.5, 5.5]) {
+          this.box('ksumOrange', fr, lx, 0, cz + lz, legW, 26, legW);
+        }
+      }
+      this.box('ksumOrange', fr, 26, 25, cz, 18, 2.5, 14);
+      this.box('ksumBlue', fr, 26, 27, cz, 12, 12, 10);
+      this.box('ksumOrange', fr, 42, 29, cz, 32, 1.8, 4.0);
+      this.box('charcoal', fr, 38, 24, cz, 4.0, 1.5, 3.2);
+      this.solid(fr, 26, cz, 16, 14, 38, `ictt-crane-${cz}`);
+    }
+
+    // 3. Multicolored Intermodal Shipping Container Stacks
+    const containerColors = ['ksumBlue', 'alameenGreen', 'ksumOrange', 'white', 'red'];
+    for (let row = -1; row <= 1; row++) {
+      const rx = -12 + row * 16;
+      for (let stack = -3; stack <= 3; stack++) {
+        if (stack === 0) continue;
+        const sz = stack * 13;
+        const color = containerColors[Math.abs(row * 3 + stack) % containerColors.length];
+        const hTiers = ((Math.abs(row + stack) % 2) + 2);
+        for (let tier = 0; tier < hTiers; tier++) {
+          this.box(color, fr, rx, 0.12 + tier * 2.6, sz, 12.2, 2.5, 2.44);
+        }
+        this.solid(fr, rx, sz, 12.2, 2.44, hTiers * 2.6, `container-stack-${row}-${stack}`);
+      }
+    }
+
+    // 4. Customs gatehouse, security scale & DP World monument sign
+    this.box('white', fr, -32, 0, 0, 12, 6.0, 24);
+    this.box('ksumBlue', fr, -32, 6.0, 0, 13, 0.6, 25);
+    this.solid(fr, -32, 0, 12, 24, 7, 'ictt-customs-office');
+    this.sign('ictt_vallarpadam', fr, -25.8, 4.5, 0, 18.0, 'X', true);
+
+    // 5. Port container trailer parking
+    this.slab('asphalt', fr, -32, 0.08, 30, 22, 18, 3.0);
+    this.paved(fr, -32, 30, 22, 18);
+    this.park(fr, -32, 26, Math.PI / 2, 'car');
+    this.park(fr, -32, 34, Math.PI / 2, 'car');
+  }
+
+  // 8. Aster Medcity Multi-Specialty Quaternary Care Hospital, Cheranalloor
+  _asterMedcity() {
+    const c = LANDMARKS.aster_medcity?.p || P(-1340, 2260);
+    const fr = frame(c[0], c[1], 1, 0);
+    this.asterFrame = fr;
+
+    // 1. Sprawling waterfront campus lawns & vehicular entry concourse
+    this.slab('lawn', fr, 0, 0.08, 0, 90, 80, 2.5);
+    this.slab('pavers', fr, 18, 0.12, 0, 36, 48, 1.5);
+    this.paved(fr, 18, 0, 36, 48);
+
+    // 2. Main 7-Storey Quaternary Care Medical Centre (34m high)
+    const hW = 32;
+    const hD = 48;
+    const hH = 34;
+    this.box('white', fr, -10, 0, 0, hW, hH, hD, { tile: 4 });
+    for (let fY = 4; fY <= hH - 6; fY += 5) {
+      this.box('glassWall', fr, 6.1, fY, 0, 0.4, 3.2, hD - 4);
+      this.box('glassWall', fr, -26.1, fY, 0, 0.4, 3.2, hD - 4);
+    }
+    this.box('roofSteel', fr, -10, hH, 0, hW + 1.2, 1.4, hD + 1.2);
+    this.solid(fr, -10, 0, hW, hD, hH + 2, 'aster-main-hospital');
+    this.sign('aster_medcity', fr, 6.3, hH - 4.5, 0, 22.0, 'X', true);
+
+    // 3. Emergency & Trauma Care Pavilion (South wing)
+    const emW = 18;
+    const emD = 22;
+    const emH = 8.5;
+    this.box('white', fr, 8, 0, -22, emW, emH, emD);
+    this.box('red', fr, 8, emH, -22, emW + 0.6, 0.6, emD + 0.6);
+    this.solid(fr, 8, -22, emW, emD, emH + 1, 'aster-emergency-pavilion');
+    this.box('roofSteel', fr, 20, 4.2, -22, 10, 0.3, 16);
+    this.pole(fr, 24, -30, 4.2, 0.15, 'steel');
+    this.pole(fr, 24, -14, 4.2, 0.15, 'steel');
+    this.sign('aster_emergency', fr, 17.2, 3.6, -22, 10.0, 'X', true);
+
+    // 4. Rooftop Emergency Helicopter Helipad (16m x 16m raised platform)
+    this.box('charcoal', fr, -10, hH + 1.4, 10, 16, 0.6, 16);
+    this.box('helipadYellow', fr, -10, hH + 1.8, 10, 14, 0.05, 14, { faces: 'Y' });
+    this.cylinder('charcoal', fr, -10, hH + 1.85, 10, 5.0, 5.0, 0.06, 16, { cap: true });
+    this.colliders.addBox(fr.P(-10, 0, 18)[0], fr.P(-10, 0, 18)[2], 8, 0.2, fr.rot, hH + 1, hH + 3, 'helipad-rail-n');
+    this.colliders.addBox(fr.P(-10, 0, 2)[0], fr.P(-10, 0, 2)[2], 8, 0.2, fr.rot, hH + 1, hH + 3, 'helipad-rail-s');
+
+    // 5. Circular healing garden fountain plaza in the entry concourse
+    this.cylinder('concreteLm', fr, 22, 0.12, 6, 4.5, 4.8, 0.7, 16, { cap: true });
+    this.cylinder('kwmTeal', fr, 22, 0.7, 6, 4.0, 4.0, 0.15, 16, { cap: true });
+    this.cylinder('white', fr, 22, 0.8, 6, 0.9, 0.7, 2.2, 8, { cap: true });
+
+    // 6. Curving waterfront promenade along riverbank on the west
+    this.slab('pavers', fr, -34, 0.12, 0, 12, 70, 1.5);
+    this.paved(fr, -34, 0, 12, 70);
+    this.box('concreteLm', fr, -40, 0.45, 0, 0.6, 0.9, 70);
+
+    // 7. Ambulance & doctor parking bays
+    this.slab('asphalt', fr, 26, 0.08, -22, 16, 18, 2.5);
+    this.paved(fr, 26, -22, 16, 18);
+    this.park(fr, 22, -22, 0, 'car');
+    this.park(fr, 28, -22, 0, 'car');
+    this.park(fr, 22, -27, 0, 'car');
+  }
 }
+
 
 

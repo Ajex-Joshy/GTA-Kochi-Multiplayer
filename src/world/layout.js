@@ -11,18 +11,18 @@
 export const P = (east, north) => [east, -north];
 
 export const WORLD = {
-  minX: -2450, // extended west for Marine Drive, High Court jetty, Bolgatty Island & Vypeen harbour
+  minX: -2850, // extended west for Vallarpadam Island, ICTT port, Goshree 3rd bridge to Vypeen
   maxX: 1680,  // extended east for Kaniyampuzha river corridor & Kakkanad Chittethukara terminal
-  minZ: -3450, // north edge (extended to cover Kalamassery, HMT, and approach to Aluva)
-  maxZ: 1680, // south edge
+  minZ: -3550, // north edge (extended to cover Aster Medcity, Cheranalloor, Varapuzha & Kalamassery)
+  maxZ: 1680,  // south edge
 };
 
 // The part of the world that is filled in densely. Beyond it only the road corridors that
 // lead out of town are built, fading into the haze.
 export const CORE = {
-  minX: -2250,
+  minX: -2650,
   maxX: 1550,
-  minZ: -3100,
+  minZ: -3250,
   maxZ: 1410,
 };
 
@@ -111,6 +111,20 @@ export const NODES = {
   BOLGATTY_PALACE: { p: P(-1910, 390), name: 'Bolgatty Palace & Gardens' },
   BOLGATTY_JETTY: { p: P(-1870, 520), name: 'Bolgatty Water Metro Terminal' },
   BOLGATTY_NORTH: { p: P(-1900, 620), name: 'Bolgatty North Boulevard' },
+  // --- Vallarpadam Island, Container Road (NH 966A) & Aster Medcity -------------------
+  VALLARPADAM_JN: { p: P(-2150, 720), name: 'Goshree Vallarpadam Jn', signal: true },
+  VALLARPADAM_BASILICA: { p: P(-2280, 760), name: 'Vallarpadam Basilica Gate' },
+  VALLARPADAM_ICTT: { p: P(-2200, 1080), name: 'Vallarpadam ICTT Container Terminal' },
+  VYPEEN_RAMP: { p: P(-2520, 750), exit: true, toward: 'Goshree 3rd Bridge · Vypeen Island · Cherai' },
+  MULAVUKAD_JN: { p: P(-1820, 1420), name: 'Mulavukad Island Jn' },
+  KOTHAD_JN: { p: P(-1480, 1750), name: 'Kothad Bridge Jn' },
+  CHERANALLOOR_SOUTH: { p: P(-1180, 1980), name: 'South Chittoor Jn' },
+  ASTER_GATE: { p: P(-1220, 2180), name: 'Aster Medcity Main Gate' },
+  ASTER_HOSPITAL: { p: P(-1340, 2260), name: 'Aster Medcity Emergency & Waterfront' },
+  CHERANALLOOR_JN: { p: P(-820, 2150), name: 'Cheranalloor Signal Jn', signal: true },
+  NW_EDGE: { p: P(-820, 2150), name: 'Cheranalloor Signal Jn', signal: true },
+  CONTAINER_RD_EAST: { p: P(-420, 2060), name: 'Eloor - Container Rd Jn' },
+  VARAPUZHA_EDGE: { p: P(-1050, 2600), exit: true, toward: 'Varapuzha Bridge · North Paravur · Guruvayur' },
   // --- Kaloor - Kadavanthra / SA Road ---------------------------------------------------
   KD: { p: P(-840, -40), name: 'Kadavanthra Jn', signal: true },
   W_EDGE_S: { p: P(-1560, -127), exit: true, toward: 'Ernakulam South' },
@@ -242,6 +256,21 @@ export const EDGES = [
   { id: 'BOLGATTY_NORTH_RD', a: 'BOLGATTY_JETTY', b: 'BOLGATTY_NORTH', cls: 'street', name: 'Bolgatty North Loop', via: [P(-1880, 580)] },
   { id: 'BOLGATTY_PALACE_RD', a: 'BOLGATTY_NORTH', b: 'BOLGATTY_PALACE', cls: 'street', name: 'Bolgatty Heritage Drive', via: [P(-1930, 510)] },
   { id: 'BOLGATTY_LOOP_RD', a: 'BOLGATTY_PALACE', b: 'BOLGATTY_JN', cls: 'street', name: 'Palace Link Way', via: [P(-1875, 440)] },
+  // --- Goshree Bridges 2 & 3, Vallarpadam, Container Road (NH 966A) & Aster Medcity ---
+  { id: 'GOSHREE_BRIDGE_2', a: 'BOLGATTY_NORTH', b: 'VALLARPADAM_JN', cls: 'highway', name: 'Goshree 2nd Bridge', via: [P(-2020, 670)] },
+  { id: 'BASILICA_WAY', a: 'VALLARPADAM_JN', b: 'VALLARPADAM_BASILICA', cls: 'street', name: 'Basilica Pilgrim Way', via: [P(-2210, 740)] },
+  { id: 'GOSHREE_BRIDGE_3', a: 'VALLARPADAM_JN', b: 'VYPEEN_RAMP', cls: 'highway', name: 'Goshree 3rd Bridge', via: [P(-2340, 740)] },
+  { id: 'ICTT_PORT_RD', a: 'VALLARPADAM_JN', b: 'VALLARPADAM_ICTT', cls: 'arterial', name: 'ICTT Port Road', via: [P(-2180, 900)] },
+  { id: 'CONTAINER_RD_1', a: 'VALLARPADAM_ICTT', b: 'MULAVUKAD_JN', cls: 'highway', name: 'NH 966A Container Road', via: [P(-2010, 1250)] },
+  { id: 'CONTAINER_RD_2', a: 'MULAVUKAD_JN', b: 'KOTHAD_JN', cls: 'highway', name: 'NH 966A Container Road (Kothad Bridge)', via: [P(-1650, 1580)] },
+  { id: 'CONTAINER_RD_3', a: 'KOTHAD_JN', b: 'CHERANALLOOR_SOUTH', cls: 'highway', name: 'NH 966A Container Road (Chittoor Bridge)', via: [P(-1330, 1860)] },
+  { id: 'CONTAINER_RD_4', a: 'CHERANALLOOR_SOUTH', b: 'CHERANALLOOR_JN', cls: 'highway', name: 'NH 966A Container Road', via: [P(-1000, 2060)] },
+  { id: 'ASTER_MEDCITY_RD', a: 'CHERANALLOOR_SOUTH', b: 'ASTER_GATE', cls: 'arterial', name: 'Kuttisahib Road (Aster Way)', via: [P(-1200, 2080)] },
+  { id: 'ASTER_CAMPUS_RD', a: 'ASTER_GATE', b: 'ASTER_HOSPITAL', cls: 'street', name: 'Aster Medcity Boulevard' },
+  { id: 'ASTER_LINK_RD', a: 'CHERANALLOOR_JN', b: 'ASTER_GATE', cls: 'street', name: 'Aster Medcity North Link', via: [P(-1020, 2165)] },
+  { id: 'CONTAINER_RD_EAST', a: 'CHERANALLOOR_JN', b: 'CONTAINER_RD_EAST', cls: 'highway', name: 'NH 966A Container Road', via: [P(-620, 2100)] },
+  { id: 'CONTAINER_KAL_RD', a: 'CONTAINER_RD_EAST', b: 'KAL', cls: 'arterial', name: 'Eloor - Kalamassery Link', via: [P(-225, 2010)] },
+  { id: 'NH66_VARAPUZHA', a: 'CHERANALLOOR_JN', b: 'VARAPUZHA_EDGE', cls: 'highway', name: 'NH 66 North', via: [P(-930, 2380)] },
   { id: 'CIVIL_3', a: 'E_EDGE_C', b: 'KKD_SEAPORT', cls: 'arterial', name: 'Civil Line Road', via: [P(780, 940), P(920, 935)] },
   { id: 'SEAPORT_RD', a: 'KKD_SEAPORT', b: 'KKD_TERM', cls: 'arterial', name: 'Seaport-Airport Road', via: [P(1180, 925), P(1290, 922)] },
   { id: 'INFOPARK_EXPR', a: 'KKD_TERM', b: 'KKD_INFOPARK', cls: 'arterial', name: 'Infopark Expressway', via: [P(1450, 900)] },
@@ -312,8 +341,8 @@ export const WATER = {
   polygons: [
     // Backwaters west / south-west of Kundannoor (towards Thevara and Willingdon Island).
     [P(-1800, -600), P(-700, -640), P(-420, -700), P(-250, -760), P(-170, -930), P(-150, -1060), P(-60, -1130), P(-40, -1900), P(-1800, -1900)],
-    // Western harbour basin (Marine Drive, High Court jetty, Bolgatty Island channel, Vypeen channel).
-    [P(-2400, 120), P(-1600, 120), P(-1590, 320), P(-1600, 450), P(-1610, 780), P(-2400, 780)],
+    // Western harbour & backwater basin (Marine Drive, High Court, Bolgatty, Vallarpadam, Mulavukad, Aster Medcity waterfront).
+    [P(-2750, 120), P(-1600, 120), P(-1590, 320), P(-1600, 450), P(-1610, 780), P(-1400, 1200), P(-1150, 1900), P(-1100, 2400), P(-2750, 2400)],
     // Kaniyampuzha beside the Mobility Hub.
     [P(392, 330), P(440, 250), P(414, 185), P(412, 125), P(452, 90), P(430, -40), P(470, -150), P(560, -215), P(1100, -270), P(1100, -120), P(560, -95), P(520, 40), P(540, 250), P(500, 360)],
     // Kakkanad Chittethukara Water Metro terminal basin.
@@ -333,6 +362,34 @@ export const WATER = {
       P(-1965, 580), // West shore (facing Vallarpadam fairway)
       P(-1960, 420), // South-west shore
       P(-1940, 340), // South-west tip
+    ],
+    // Vallarpadam Island (Basilica, ICTT Container Port, Goshree 2nd & 3rd bridge heads)
+    [
+      P(-2040, 640),
+      P(-2120, 680),
+      P(-2220, 710),
+      P(-2380, 710),
+      P(-2460, 780),
+      P(-2420, 920),
+      P(-2340, 1140),
+      P(-2160, 1200),
+      P(-2050, 1050),
+      P(-2020, 850),
+      P(-2010, 700),
+    ],
+    // Mulavukad & Kothad Island backwater chain along Container Road
+    [
+      P(-1920, 1320),
+      P(-1840, 1360),
+      P(-1740, 1460),
+      P(-1620, 1580),
+      P(-1540, 1660),
+      P(-1420, 1750),
+      P(-1340, 1840),
+      P(-1420, 1880),
+      P(-1550, 1780),
+      P(-1720, 1620),
+      P(-1880, 1450),
     ],
   ],
   channels: [
@@ -376,6 +433,21 @@ export const WATER = {
       ],
       width: 85,
     },
+    // Vallarpadam, Mulavukad, Kothad & Aster Medcity deep backwaters channel
+    {
+      pts: [
+        P(-1840, 680),
+        P(-2050, 750),
+        P(-2180, 860),
+        P(-2260, 1020),
+        P(-2100, 1250),
+        P(-1900, 1500),
+        P(-1650, 1750),
+        P(-1450, 1950),
+        P(-1380, 2240),
+      ],
+      width: 95,
+    },
   ],
 };
 
@@ -395,6 +467,12 @@ export const LANDMARKS = {
   kakkanad_terminal: { p: P(1440, 920), rot: Math.PI, name: 'Kakkanad Water Metro' },
   bolgatty_terminal: { p: P(-1880, 520), rot: 0, name: 'Bolgatty Island Jetty' },
   bolgatty_palace: { p: P(-1910, 390), rot: 0, name: 'Bolgatty Palace Resort' },
+  vallarpadam_basilica: { p: P(-2280, 760), rot: 0, name: 'National Shrine Basilica of Our Lady of Ransom, Vallarpadam' },
+  vallarpadam_ictt: { p: P(-2200, 1080), rot: Math.PI / 2, name: 'Vallarpadam ICTT Container Terminal' },
+  aster_medcity: { p: P(-1340, 2260), rot: 0, name: 'Aster Medcity Multi-Specialty Hospital' },
+  mulavukad: { p: P(-1820, 1420), rot: 0, name: 'Mulavukad Island' },
+  kothad: { p: P(-1480, 1750), rot: 0, name: 'Kothad Island Promenade' },
+  cheranalloor: { p: P(-820, 2150), rot: 0, name: 'Cheranalloor Signal Junction' },
   infopark: { p: P(1480, 840), rot: 0, name: 'Infopark Kochi' },
   kalamassery: { p: P(-30, 1960), rot: 0, name: 'Kalamassery Town & Metro' },
   ksum: { p: P(410, 2020), rot: 0, name: 'Kerala Startup Mission' },
@@ -420,6 +498,11 @@ export const RESERVED = [
   { c: P(1440, 920), hx: 60, hz: 50, rot: 0, tag: 'kakkanad_terminal' },
   { c: P(-1880, 520), hx: 45, hz: 40, rot: 0, tag: 'bolgatty' },
   { c: P(-1910, 390), hx: 45, hz: 45, rot: 0, tag: 'bolgatty_palace' },
+  { c: P(-2280, 760), hx: 55, hz: 65, rot: 0, tag: 'vallarpadam_basilica' },
+  { c: P(-2200, 1080), hx: 65, hz: 65, rot: 0, tag: 'vallarpadam_ictt' },
+  { c: P(-1340, 2260), hx: 75, hz: 65, rot: 0, tag: 'aster_medcity' },
+  { c: P(-1820, 1420), hx: 40, hz: 35, rot: 0, tag: 'mulavukad' },
+  { c: P(-1480, 1750), hx: 40, hz: 35, rot: 0, tag: 'kothad' },
   { c: P(1480, 840), hx: 65, hz: 55, rot: 0, tag: 'infopark' },
   { c: P(-30, 1960), hx: 45, hz: 40, rot: 0, tag: 'kalamassery' },
   { c: P(410, 2020), hx: 75, hz: 65, rot: 0, tag: 'ksum' },
@@ -461,6 +544,11 @@ export const ZONES = [
   { name: 'HIGH COURT TERMINAL', ml: 'ഹൈക്കോടതി ടെർമിനൽ', p: P(-1620, 390), r: 240 },
   { name: 'KAKKANAD & INFOPARK', ml: 'കാക്കനാട് ഇൻഫോപാർക്ക്', p: P(1440, 920), r: 300 },
   { name: 'BOLGATTY HARBOUR', ml: 'ബോൾഗാട്ടി ദ്വീപ്', p: P(-1880, 520), r: 260 },
+  { name: 'VALLARPADAM', ml: 'വല്ലാർപാടം', p: P(-2200, 800), r: 280 },
+  { name: 'MULAVUKAD', ml: 'മുളവുകാട്', p: P(-1820, 1420), r: 240 },
+  { name: 'KOTHAD', ml: 'കോതാട്', p: P(-1480, 1750), r: 240 },
+  { name: 'CHERANALLOOR', ml: 'ചേരാനല്ലൂർ', p: P(-900, 2120), r: 280 },
+  { name: 'ASTER MEDCITY', ml: 'ആസ്റ്റർ മെഡ്സിറ്റി', p: P(-1340, 2260), r: 240 },
   { name: 'CHANGAMPUZHA PARK', ml: 'ചങ്ങമ്പുഴ പാർക്ക്', p: P(-500, 1130), r: 170 },
   { name: 'EDAPPALLY', ml: 'ഇടപ്പള്ളി', p: P(-330, 1450), r: 240 },
   { name: 'KALAMASSERY', ml: 'കളമശ്ശേരി', p: P(-30, 1960), r: 360 },
@@ -492,12 +580,15 @@ export const PLACE_NAMES = {
   KKD_SEAPORT: { en: 'SEAPORT-AIRPORT RD', ml: 'സീപോർട്ട് എയർപോർട്ട് റോഡ്', hi: 'सीपोर्ट एयरपोर्ट रोड' },
   KKD_TERM: { en: 'KAKKANAD', ml: 'കാക്കനാട്', hi: 'काक्कनाड' },
   BOLGATTY_JN: { en: 'BOLGATTY ISLAND', ml: 'ബോൾഗാട്ടി ദ്വീപ്', hi: 'बोलगाट्टी द्वीप' },
+  VALLARPADAM_JN: { en: 'VALLARPADAM', ml: 'വല്ലാർപാടം', hi: 'वल्लारपाडम' },
+  VALLARPADAM_BASILICA: { en: 'VALLARPADAM BASILICA', ml: 'വല്ലാർപാടം ബസിലിക്ക', hi: 'वल्लारपाडम बेसिलिका' },
+  VALLARPADAM_ICTT: { en: 'ICTT VALLARPADAM', ml: 'കണ്ടെയ്നർ ടെർമിനൽ', hi: 'कंटेनर टर्मिनल' },
+  MULAVUKAD_JN: { en: 'MULAVUKAD', ml: 'മുളവുകാട്', hi: 'मुलवुकाड' },
+  KOTHAD_JN: { en: 'KOTHAD', ml: 'കോതാട്', hi: 'कोथाड' },
+  ASTER_GATE: { en: 'ASTER MEDCITY', ml: 'ആസ്റ്റർ മെഡ്സിറ്റി', hi: 'एस्टेर मेडसिटी' },
+  CHERANALLOOR_JN: { en: 'CHERANALLOOR', ml: 'ചേരാനല്ലൂർ', hi: 'चेरानल्लूर' },
 };
 
-/**
- * Returns a human-friendly real-world Kochi location string for any (x, z) world coordinate.
- * Combines district zones with nearby landmarks for granular context.
- */
 export function getLocationName(x, z) {
   if (typeof x !== 'number' || typeof z !== 'number') return 'Kochi City';
 
