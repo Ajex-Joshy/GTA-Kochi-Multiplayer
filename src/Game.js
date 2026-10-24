@@ -52,6 +52,14 @@ const TRAVEL = {
   high_court_terminal: [-1620, 390, -Math.PI / 2],
   kakkanad_terminal: [1420, 920, Math.PI / 2],
   bolgatty_terminal: [-1880, 520, -Math.PI / 2],
+  bolgatty_palace: [-1885, 390, -Math.PI / 2],
+  vallarpadam_basilica: [-2240, 760, -Math.PI / 2],
+  vallarpadam_ictt: [-2155, 1080, -Math.PI / 2],
+  aster_medcity: [-1300, 2260, -Math.PI / 2],
+  mulavukad: [-1820, 1420, -Math.PI / 4],
+  kothad: [-1480, 1750, -Math.PI / 4],
+  cheranalloor: [-820, 2150, 0],
+  infopark: [1480, 840, 0],
   lulu: [-262, 1600, -Math.PI / 2],
   kalamassery: [-30, 1960, Math.PI / 2],
   ksum: [370, 2020, Math.PI / 2],
@@ -148,6 +156,12 @@ export class Game {
     this.running = true;
     this.renderer.setAnimationLoop(() => this.frame());
     document.getElementById('hud').classList.remove('hidden');
+
+    const dest = this.params.get('fastTravel') || this.params.get('spawn');
+    if (dest && TRAVEL[dest]) {
+      this.fastTravel(dest);
+    }
+
     const startBtn = document.getElementById('start');
     const loading = document.getElementById('loading');
     const begin = (lock = true) => {
@@ -156,6 +170,9 @@ export class Game {
       this.audio.resume();
       if (lock) this.input.requestLock();
       setTimeout(() => loading.remove(), 900);
+      if (dest && TRAVEL[dest]) {
+        this.fastTravel(dest);
+      }
     };
     if (this.params.has('autostart')) begin();
     else {
