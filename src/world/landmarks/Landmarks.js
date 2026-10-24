@@ -294,6 +294,9 @@ export class Landmarks {
       ['dir_E_n', ['↑ ആലുവ · ALUVA', '← ഗുരുവായൂർ · GURUVAYUR', '→ ലുലു മാൾ · LuLu MALL']],
       ['dir_E_s', ['↑ വൈറ്റില · VYTTILA', '→ പാലാരിവട്ടം · PALARIVATTOM', '← ചേരാനല്ലൂർ · CHERANALLOOR']],
       ['dir_KAL_n', ['↑ ആലുവ · ALUVA (NH 544)', '→ കിൻഫ്ര · KINFRA / STARTUP MISSION', '↓ ഇടപ്പള്ളി · EDAPPALLY']],
+      ['dir_MARADU', ['← കുണ്ടന്നൂർ · KUNDANNOOR', '↑ പേട്ട പാലം · PETTA BRIDGE', '→ തൃപ്പൂണിത്തുറ · THRIPUNITHURA (SN JN)']],
+      ['dir_SN', ['← മരട് മിനി ബൈപാസ് · MARADU (MINI BYPASS)', '↑ തൃപ്പൂണിത്തുറ ടൗൺ · THRIPUNITHURA', '→ വടക്കേക്കോട്ട · VADAKKEKOTTA']],
+      ['dir_TRP_statue', ['↑ കരിങ്ങാച്ചിറ · KARINGACHIRA', '→ ഹിൽ പാലസ് · HILL PALACE MUSEUM', '← വൈറ്റില · VYTTILA']],
     ];
     for (const [id, lines] of dirs) {
       s.add(id, 512, 230, (c, w, h) => board(c, w, h, { bg: '#0c6b3d', fg: '#fff', border: '#fff', radius: 12, lines: lines.map((t) => ({ text: t })) }));

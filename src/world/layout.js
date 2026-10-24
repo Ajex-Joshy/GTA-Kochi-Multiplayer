@@ -168,7 +168,7 @@ export const NODES = {
   PETTA_BRIDGE: { p: P(460, -440), name: 'Petta Bridge' },
   PETTA_JN: { p: P(550, -540), name: 'Petta Jn', signal: true },
   MARADU_JN: { p: P(400, -760), name: 'Maradu Jn', signal: true },
-  MARADU_SOUTH_EDGE: { p: P(440, -1020), exit: true, toward: 'Nettoor · Kumbalam' },
+  MARADU_SOUTH_EDGE: { p: P(440, -1020), name: 'Nettoor Palli Jn', signal: true, toward: 'Nettoor · Kumbalam' },
   VADAKKEKOTTA_JN: { p: P(740, -650), name: 'Vadakkekotta Jn', signal: true },
   SN_JN: { p: P(910, -750), name: 'SN Junction', signal: true },
   THRI_TERMINAL: { p: P(1080, -840), name: 'Thrippunithura Metro Terminal', signal: true },
@@ -306,6 +306,11 @@ export const EDGES = [
   { id: 'TRP_6', a: 'THRI_TERMINAL', b: 'THRI_TOWN', cls: 'arterial', name: 'Statue Junction Road', via: [P(1150, -870)] },
   { id: 'TRP_7', a: 'THRI_TOWN', b: 'SE_EDGE', cls: 'arterial', name: 'Karingachira Road', via: [P(1290, -930)] },
   { id: 'HILL_PALACE_RD', a: 'THRI_TOWN', b: 'HILL_PALACE_JN', cls: 'street', name: 'Hill Palace Road', via: [P(1270, -1010)] },
+  { id: 'HILL_PALACE_LOOP', a: 'HILL_PALACE_JN', b: 'SE_EDGE', cls: 'arterial', name: 'Hill Palace - Karingachira Road', via: [P(1370, -1045)] },
+
+  // --- Maradu, Petta & Thrippunithura Direct Connections ---
+  { id: 'MARADU_SN_RD', a: 'MARADU_JN', b: 'SN_JN', cls: 'arterial', name: 'Maradu - Thrippunithura Road (Mini Bypass)', via: [P(570, -765), P(750, -755)] },
+  { id: 'NETTOOR_KUNDANNOOR', a: 'MARADU_SOUTH_EDGE', b: 'K', cls: 'arterial', name: 'Nettoor - Kundannoor Road', via: [P(250, -960), P(130, -890)] },
 
   // --- Maradu to Petta Link Road & Kundannoor-Maradu Road ------------------------
   { id: 'KUN_W', a: 'W_EDGE_K', b: 'K', cls: 'arterial', name: 'Kundannoor Bridge Road', via: [P(-560, -985), P(-300, -945), P(-110, -890)] },
@@ -807,6 +812,9 @@ export const PLACE_NAMES = {
   KOTHAD_JN: { en: 'KOTHAD', ml: 'കോതാട്', hi: 'कोथाड' },
   ASTER_GATE: { en: 'ASTER MEDCITY', ml: 'ആസ്റ്റർ മെഡ്സിറ്റി', hi: 'एस्टेर मेडसिटी' },
   CHERANALLOOR_JN: { en: 'CHERANALLOOR', ml: 'ചേരാനല്ലൂർ', hi: 'चेरानल्लूर' },
+  MARADU_SOUTH_EDGE: { en: 'NETTOOR', ml: 'നെട്ടൂർ', hi: 'नेट्टूर' },
+  HILL_PALACE_JN: { en: 'HILL PALACE', ml: 'ഹിൽ പാലസ്', hi: 'हिल पैलेस' },
+  SE_EDGE: { en: 'KARINGACHIRA', ml: 'കരിങ്ങാച്ചിറ', hi: 'करिङ्गाच्चिरा' },
 };
 
 export function getLocationName(x, z) {
