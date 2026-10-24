@@ -242,6 +242,20 @@ export function buildRoadMaterials(assets) {
     out.street = { material: roadMaterial(assets, finish(t, assets)), length: 18, half };
   }
 
+  // ----- raceway: high-grip competition circuit asphalt with rubbered-in racing line & white edge boundaries
+  {
+    const spec = ROAD_CLASSES.raceway;
+    const half = carriageHalf('raceway');
+    const t = base(assets, half * 2, 18, 1024, 1024, 77, 'rgba(12,12,14,0.38)');
+    const c = half;
+    laneWear(t, c - 2.4, 3.8);
+    laneWear(t, c + 2.4, 3.8);
+    solid(t, c - half + 0.35, 0.25, WHITE);
+    solid(t, c + half - 0.35, 0.25, WHITE);
+    dashed(t, c, 3.5, 7, 0.14, 'rgba(255,255,255,0.35)');
+    out.raceway = { material: roadMaterial(assets, finish(t, assets)), length: 18, half };
+  }
+
   // ----- flyover deck: the four inner lanes between the parapets
   {
     const spec = ROAD_CLASSES.highway;

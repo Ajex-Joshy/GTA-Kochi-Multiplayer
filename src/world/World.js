@@ -197,6 +197,16 @@ export class World {
       placeOn(lm.asterFrame, 'porsche', 28.0, -22.0, 0, 0x1f3f78, 1);           // Doctor's Blue Porsche 911
       placeOn(lm.asterFrame, 'speedboat', -46.0, 0.0, Math.PI / 2, 0x00a399, 0); // Aster Waterfront Private Speedboat
     }
+    if (lm.racewayFrame) {
+      // 1. Flagship French Racing Blue Bugatti Chiron on Pole Position on the Starting Grid!
+      placeOn(lm.racewayFrame, 'bugatti', 0.0, 6.0, 0, 0x1a75eb, 0);
+      // 2. Nocturne Deep Atlantic Blue Bugatti Chiron inside Pit Garage #1!
+      placeOn(lm.racewayFrame, 'bugatti', 18.0, -10.0, -Math.PI / 2, 0x0a1628, 1);
+      // 3. Track-spec Guards Red Porsche 911 GT3 inside Pit Garage #2!
+      placeOn(lm.racewayFrame, 'porsche', 18.0, 15.0, -Math.PI / 2, 0xdc141a, 2);
+      // 4. Safety Car Land Rover Defender 110 at Paddock
+      placeOn(lm.racewayFrame, 'defender', 12.0, -25.0, 0, 0x42464b, 0);
+    }
 
     vm.setParking(this.city.parking, 0.42 * (this.quality.parked ?? 1));
   }

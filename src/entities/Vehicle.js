@@ -280,19 +280,32 @@ export class Vehicle {
     const isSliding = Math.abs(vl) > 0.75 && speedAbs > 3.0;
     const isCounterSteering = isSliding && Math.sign(steerIn) === Math.sign(vl);
     if (isCounterSteering) {
+      // Smooth assist at high speeds to prevent violent tank-slapper oscillations
+      const assistTaper = lerp(1.0, 0.35, saturate((speedAbs - 25) / 50));
       this.counterSteerAssist = damp(this.counterSteerAssist, 1.0, 10, dt);
-      steerIn += Math.sign(vl) * clamp(Math.abs(vl) * 0.08, 0, 0.24);
+      steerIn += Math.sign(vl) * clamp(Math.abs(vl) * 0.08 * assistTaper, 0, 0.24 * assistTaper);
     } else {
       this.counterSteerAssist = damp(this.counterSteerAssist, 0, 8, dt);
     }
 
-    // ---- Speed-Adaptive Dual-Rate Steering
-    // At high speed, keep enough steering authority (0.30 lock min) so the car can carve highway curves effortlessly
-    const speedRatio = saturate(speedAbs / (spec.top * 0.85));
-    const minLock = this.type === 'bugatti' ? 0.32 : 0.28;
-    const lock = spec.steer * lerp(1.0, minLock, speedRatio ** 0.65);
-    // Snappy bite on turn-in (14.0) + rapid self-centering spring (24.0) eliminates sluggish keyboard delay
-    const steerRate = Math.abs(steerIn) > 0.02 ? 14.0 : 24.0;
+    // ---- Speed-Adaptive Dual-Rate Steering & Dynamic High-Speed Lock
+    // At low speed, full steering rack authority (spec.steer) allows tight U-turns and nimble parking.
+    // At high speed (>150-400 km/h), steering angle is progressively clamped to physical aerodynamic/grip limits:
+    // Bugatti at 300+ km/h tapers down to ~0.05 - 0.07 rad (2.8° - 4.0°) so highway curves are carved smoothly
+    // without snapping sideways or breaking tire traction.
+    const speedRatio = saturate(speedAbs / Math.max(35, spec.top * 0.85));
+    // Absolute speed factor: ensures hypercars that reach 400+ km/h don't retain excessive lock at 200+ km/h
+    const absSpeedRatio = saturate(speedAbs / 100); // 0 at 0, 1 at 360 km/h
+    const minLockTarget = this.type === 'bugatti' ? 0.09 : this.type === 'porsche' ? 0.16 : 0.26;
+    const speedCurve = lerp(speedRatio ** 0.7, absSpeedRatio ** 0.85, this.type === 'bugatti' ? 0.65 : 0.3);
+    const lock = spec.steer * lerp(1.0, minLockTarget, saturate(speedCurve));
+
+    // Progressive turn-in rate: snappy bite at low speed (14.0) for responsive city driving,
+    // smoothed at high speed (5.5 - 7.0) to eliminate twitchy keyboard oversteer.
+    // Self-centering spring (24.0) remains instant for immediate straight-line stability.
+    const highSpeedTurnRate = this.type === 'bugatti' ? 5.5 : 7.0;
+    const turnInRate = lerp(14.0, highSpeedTurnRate, saturate(speedAbs / 45));
+    const steerRate = Math.abs(steerIn) > 0.02 ? turnInRate : 24.0;
     this.steer = damp(this.steer, steerIn * lock, steerRate, dt);
 
     // ---- Longitudinal forces & Launch Catapult
@@ -346,7 +359,11 @@ export class Vehicle {
       slip = Math.abs(aLat) - grip;
       // Allow controllable rotation during handbrake or drift mode
       const driftControl = this.tcs === 'drift' ? 0.85 : 0.65;
-      yawRate *= lerp(grip / Math.abs(aLat), 1, handbrake ? driftControl : 0.28);
+      // At high speed (>100 km/h), when not drifting, yaw rate must strictly respect physical grip
+      // to prevent the car's nose from whipping sideways faster than its trajectory (understeer instead of snap spin)
+      const highSpeedStability = saturate((speedAbs - 15) / 45); // 0 at 54 km/h, 1 at 216 km/h
+      const normalBleed = lerp(0.25, this.type === 'bugatti' ? 0.03 : 0.06, highSpeedStability);
+      yawRate *= lerp(grip / Math.abs(aLat), 1, handbrake ? driftControl : normalBleed);
     }
     // Counter-steer stabilizing moment prevents uncontrollable snap-spin
     if (this.counterSteerAssist > 0.05) {
@@ -369,7 +386,9 @@ export class Vehicle {
     // Lateral grip: in counter-steered drift, tires scrub progressively with smooth forward recovery
     const driftGrip = lerp(8.5, 14.0, this.counterSteerAssist);
     const handbrakeLatGrip = this.tcs === 'drift' ? 2.1 : 2.7;
-    const lateralGrip = this.airborne ? 0 : handbrake ? handbrakeLatGrip : lerp(driftGrip, 8.5, saturate(slip / 6));
+    const aeroLateralBonus = 1.0 + aeroDownforce * 0.5;
+    const baseLatGrip = lerp(driftGrip, 8.5, saturate(slip / 6)) * (handbrake ? 1.0 : aeroLateralBonus);
+    const lateralGrip = this.airborne ? 0 : handbrake ? handbrakeLatGrip : baseLatGrip;
     vl *= Math.exp(-lateralGrip * dt);
     this.slip = damp(this.slip, saturate(Math.abs(vl) / 3.8) + saturate(slip / 7), 8, dt);
     // Strict physics boundary: Road vehicles cannot drive through water

@@ -55,6 +55,8 @@ const TRAVEL = {
   bolgatty_palace: [-1885, 390, -Math.PI / 2],
   vallarpadam_basilica: [-2240, 760, -Math.PI / 2],
   vallarpadam_ictt: [-2155, 1080, -Math.PI / 2],
+  vallarpadam_raceway: [-2260, 1140, 0],
+  raceway: [-2260, 1140, 0],
   aster_medcity: [-1300, 2260, -Math.PI / 2],
   mulavukad: [-1820, 1420, -Math.PI / 4],
   kothad: [-1480, 1750, -Math.PI / 4],
@@ -62,10 +64,15 @@ const TRAVEL = {
   infopark: [1480, 840, 0],
   lulu: [-262, 1600, -Math.PI / 2],
   kalamassery: [-30, 1960, Math.PI / 2],
-  ksum: [370, 2020, Math.PI / 2],
-  alameen: [710, 2480, Math.PI / 2],
-  ais_space: [755, 2470, Math.PI / 2],
-  chikoos: [670, 2380, 0.4],
+  aluva: [310, 3420, 0],
+  muttom: [250, 2580, 0],
+  petta: [550, -540, 0],
+  thrippunithura: [1080, -840, 0],
+  hill_palace: [1320, -1100, 0],
+  ksum: [770, 2185, Math.PI / 2],
+  alameen: [1110, 2580, Math.PI / 2],
+  ais_space: [1155, 2570, Math.PI / 2],
+  chikoos: [1070, 2480, 0.4],
 };
 
 export class Game {

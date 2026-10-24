@@ -62,8 +62,8 @@ export class Traffic {
     this.active = [];
     this.max = game.quality.traffic;
     this.time = 0;
-    // Only real lanes (not junction connectors) are used for spawning.
-    this.lanes = this.roads.lanes.filter((l) => l.kind === 'lane' && l.length > 30);
+    // Only real lanes (not junction connectors or dedicated raceway tracks) are used for spawning.
+    this.lanes = this.roads.lanes.filter((l) => l.kind === 'lane' && l.length > 30 && !l.edge?.noTraffic);
     for (const l of this.lanes) {
       const n = l.pts.length / 3;
       const m = Math.floor(n / 2) * 3;

@@ -21,10 +21,16 @@ const POIS = [
   { key: 'kakkanad_terminal', label: 'Kakkanad Water Metro', ml: 'കാക്കനാട് വാട്ടർ മെട്രോ', icon: '🚤' },
   { key: 'forum', label: 'Forum Kochi', ml: 'ഫോറം', icon: '🛒' },
   { key: 'brototype', label: 'Brototype', ml: 'ബ്രോട്ടോടൈപ്പ്', icon: '💻' },
+  { key: 'aluva_terminal', label: 'Aluva Metro Terminal', ml: 'ആലുവ മെട്രോ', icon: '🚇' },
+  { key: 'muttom_depot', label: 'Muttom Metro Yard', ml: 'മുട്ടം യാർഡ്', icon: '🚇' },
+  { key: 'petta_bridge', label: 'Petta Bridge', ml: 'പേട്ട പാലം', icon: '🌉' },
+  { key: 'thrippunithura_terminal', label: 'Thrippunithura Terminal', ml: 'തൃപ്പൂണിത്തുറ', icon: '🚇' },
+  { key: 'hill_palace', label: 'Hill Palace Museum', ml: 'ഹിൽ പാലസ്', icon: '🏰' },
   { key: 'ksum', label: 'Kerala Startup Mission (TIZ)', ml: 'സ്റ്റാർട്ടപ്പ് മിഷൻ', icon: '🚀' },
   { key: 'alameen', label: 'Al-Ameen College', ml: 'അൽ-അമീൻ കോളേജ്', icon: '🎓' },
   { key: 'ais_space', label: 'AIS Space (AI Hub)', ml: 'എഐ സ്പേസ്', icon: '🤖' },
   { key: 'chikoos', label: 'Chikoos Hotel', ml: 'ചിക്കൂസ് ഹോട്ടൽ', icon: '☕' },
+  { key: 'vallarpadam_raceway', label: 'Vallarpadam Marine Raceway', ml: 'വല്ലാർപാടം റേസ്‌വേ', icon: '🏁' },
 ];
 
 export class HUD {
@@ -114,6 +120,12 @@ export class HUD {
     this._newRecordTimer = 0;
     this._renderTopRecord();
 
+    let storedLapRecord = null;
+    try {
+      storedLapRecord = JSON.parse(localStorage.getItem('kochi_raceway_lap_record') || 'null');
+    } catch {}
+    this.lapRecord = storedLapRecord || { time: 48.5, car: 'Bugatti Chiron' };
+
     // Speed Race State
     this.raceState = 'idle'; // 'idle' | 'countdown' | 'racing' | 'finished'
     this.raceTime = 0;
@@ -122,6 +134,11 @@ export class HUD {
     this.countdownTimer = 0;
     this._goTimer = 0;
     this.raceModalOpen = false;
+    this.isCircuitRace = false;
+    this.circuitCheckpoints = null;
+    this.currentCpIndex = 0;
+    this.sectorTimes = [];
+    this.trapSpeed = 0;
 
     if (this.el.btnStartRace) {
       this.el.btnStartRace.addEventListener('click', (e) => {
@@ -529,15 +546,40 @@ export class HUD {
 
     this.closeRaceModal();
 
-    // Reset vehicle on road upright, facing forward for launch
-    v.vx = v.vz = v.vf = v.vl = v.vy = 0;
-    v.pitch = v.roll = 0;
-    const lane = this.game.traffic?.nearestLanePoint(v.pos.x, v.pos.z);
-    if (lane) {
-      v.pos.set(lane.x, lane.y + 0.25, lane.z);
-      v.heading = Math.atan2(lane.tx, lane.tz);
+    // Check if on or near Vallarpadam Marine Raceway
+    const distToRaceway = Math.hypot(v.pos.x - (-2260), v.pos.z - (-1140));
+    const onRaceway = distToRaceway < 650 || (v.pos.x < -2150 && v.pos.x > -2850 && v.pos.z < -1050 && v.pos.z > -2100);
+    this.isCircuitRace = onRaceway;
+
+    if (this.isCircuitRace) {
+      // Position car on Pole Position facing forward down the Ehra Straight
+      v.vx = v.vz = v.vf = v.vl = v.vy = 0;
+      v.pitch = v.roll = 0;
+      v.pos.set(-2260, this.game.world.ground.height(-2260, -1145, 60, 100), -1145);
+      v.heading = 0;
+      v.sync();
+
+      this.circuitCheckpoints = [
+        { id: 's1', name: 'Speed Trap', x: -2310, z: -1660, r: 38, speedTrap: true },
+        { id: 's2', name: 'Parabolica', x: -2600, z: -1680, r: 45 },
+        { id: 's3', name: 'Chicane', x: -2480, z: -1260, r: 40 },
+        { id: 'finish', name: 'Finish Line', x: -2260, z: -1140, r: 32, finish: true },
+      ];
+      this.currentCpIndex = 0;
+      this.sectorTimes = [];
+      this.trapSpeed = 0;
+      this.toast('🏁 VALLARPADAM GRAND PRIX · POLE POSITION READY!');
+    } else {
+      // Reset vehicle on road upright, facing forward for launch
+      v.vx = v.vz = v.vf = v.vl = v.vy = 0;
+      v.pitch = v.roll = 0;
+      const lane = this.game.traffic?.nearestLanePoint(v.pos.x, v.pos.z);
+      if (lane) {
+        v.pos.set(lane.x, lane.y + 0.25, lane.z);
+        v.heading = Math.atan2(lane.tx, lane.tz);
+      }
+      v.sync();
     }
-    v.sync();
 
     this.raceState = 'countdown';
     this.countdownVal = 3;
@@ -547,7 +589,7 @@ export class HUD {
     this.raceTopSpeed = 0;
 
     if (this.el.countdownText) this.el.countdownText.textContent = '3';
-    if (this.el.countdownSub) this.el.countdownSub.textContent = 'GET READY!';
+    if (this.el.countdownSub) this.el.countdownSub.textContent = this.isCircuitRace ? 'CIRCUIT START!' : 'GET READY!';
     if (this.el.raceCountdown) this.el.raceCountdown.classList.remove('hidden');
     if (this.el.raceActiveHud) this.el.raceActiveHud.classList.add('hidden');
     if (this.el.btnStartRace) this.el.btnStartRace.textContent = '⏹ STOP RACE [X]';
@@ -579,29 +621,64 @@ export class HUD {
     if (this.el.raceCountdown) this.el.raceCountdown.classList.add('hidden');
     if (this.el.btnStartRace) this.el.btnStartRace.textContent = '🏁 START SPEED RACE [X]';
 
+    const v = this.game.player.vehicle;
+    const isLapFinished = reason === 'lap_finished';
+
     // Flash screen red if crash
     if (reason === 'crash' && this.el.impactFlash) {
       this.el.impactFlash.classList.remove('hidden');
       setTimeout(() => this.el.impactFlash?.classList.add('hidden'), 500);
     }
 
-    const v = this.game.player.vehicle;
-    const isNewRecord = this.raceTopSpeed > this.topRecord.speed;
-    if (isNewRecord) {
-      this.topRecord = { speed: this.raceTopSpeed, car: v ? v.spec.label : 'Bugatti Chiron' };
-      try {
-        localStorage.setItem('kochi_top_speed_record', JSON.stringify(this.topRecord));
-      } catch {}
-      this._renderTopRecord();
-      this.game.audio?._tone?.({ freq: 880, dur: 0.6, gain: 0.2, type: 'sawtooth' });
+    let isNewRecord = false;
+    if (isLapFinished) {
+      const bestLap = this.lapRecord?.time || 999;
+      if (this.raceTime < bestLap) {
+        this.lapRecord = { time: this.raceTime, car: v ? v.spec.label : 'Bugatti Chiron' };
+        try {
+          localStorage.setItem('kochi_raceway_lap_record', JSON.stringify(this.lapRecord));
+        } catch {}
+        isNewRecord = true;
+      }
+      // Chequered flag victory fanfare!
+      this.game.audio?._tone?.({ freq: 523, dur: 0.2, gain: 0.18, type: 'sawtooth' });
+      this.game.audio?._tone?.({ freq: 659, dur: 0.2, gain: 0.18, type: 'sawtooth', delay: 0.18 });
+      this.game.audio?._tone?.({ freq: 784, dur: 0.2, gain: 0.18, type: 'sawtooth', delay: 0.36 });
+      this.game.audio?._tone?.({ freq: 1046, dur: 0.6, gain: 0.24, type: 'sawtooth', delay: 0.54 });
+    } else {
+      isNewRecord = this.raceTopSpeed > this.topRecord.speed;
+      if (isNewRecord) {
+        this.topRecord = { speed: this.raceTopSpeed, car: v ? v.spec.label : 'Bugatti Chiron' };
+        try {
+          localStorage.setItem('kochi_top_speed_record', JSON.stringify(this.topRecord));
+        } catch {}
+        this._renderTopRecord();
+        this.game.audio?._tone?.({ freq: 880, dur: 0.6, gain: 0.2, type: 'sawtooth' });
+      }
     }
 
     // Populate modal fields
+    const modalBadge = this.el.raceModal?.querySelector('.race-modal-badge');
+    const modalTitle = this.el.raceModal?.querySelector('.race-modal-title');
+    if (modalBadge) {
+      modalBadge.textContent = isLapFinished ? '🏁 CHEQUERED FLAG · LAP COMPLETED!' : '💥 HEAVY IMPACT DETECTED!';
+      modalBadge.style.color = isLapFinished ? '#38bdf8' : '#ef4444';
+    }
+    if (modalTitle) {
+      modalTitle.textContent = isLapFinished ? 'VALLARPADAM GRAND PRIX' : 'RACE FINISHED';
+    }
+
     if (this.el.resRaceTop) {
-      this.el.resRaceTop.innerHTML = `${this.raceTopSpeed} <small>KM/H</small>`;
+      const displayTop = this.trapSpeed ? Math.max(this.raceTopSpeed, this.trapSpeed) : this.raceTopSpeed;
+      this.el.resRaceTop.innerHTML = `${displayTop} <small>KM/H</small>`;
     }
     if (this.el.resAlltimeTop) {
-      this.el.resAlltimeTop.innerHTML = `${Math.round(this.topRecord.speed)} <small>KM/H</small>`;
+      if (isLapFinished) {
+        const bestTimeStr = (this.lapRecord?.time || this.raceTime).toFixed(2);
+        this.el.resAlltimeTop.innerHTML = `${bestTimeStr} <small>SEC</small>`;
+      } else {
+        this.el.resAlltimeTop.innerHTML = `${Math.round(this.topRecord.speed)} <small>KM/H</small>`;
+      }
     }
     if (this.el.resRaceTime) {
       const mins = Math.floor(this.raceTime / 60);
@@ -613,6 +690,7 @@ export class HUD {
     }
 
     if (this.el.raceNewRecordBanner) {
+      this.el.raceNewRecordBanner.textContent = isLapFinished ? '🏆 NEW CIRCUIT LAP RECORD SET! 🏆' : '🏆 NEW ALL-TIME SPEED RECORD SET! 🏆';
       this.el.raceNewRecordBanner.classList.toggle('hidden', !isNewRecord);
     }
 
@@ -735,6 +813,27 @@ export class HUD {
         if (kmh > this.raceTopSpeed) {
           this.raceTopSpeed = kmh;
           if (this.el.raceTopSpeedVal) this.el.raceTopSpeedVal.innerHTML = `${this.raceTopSpeed} <small>KM/H</small>`;
+        }
+
+        // Circuit Checkpoint Progression
+        if (this.isCircuitRace && this.circuitCheckpoints && this.currentCpIndex < this.circuitCheckpoints.length) {
+          const cp = this.circuitCheckpoints[this.currentCpIndex];
+          const distToCp = Math.hypot(v.pos.x - cp.x, v.pos.z - cp.z);
+          if (distToCp <= cp.r) {
+            const split = this.raceTime.toFixed(2);
+            this.sectorTimes.push(split);
+            if (cp.speedTrap) {
+              this.trapSpeed = kmh;
+              this.game.audio?._tone?.({ freq: 1100, dur: 0.22, gain: 0.18, type: 'sawtooth' });
+              this.toast(`⚡ SPEED TRAP: ${this.trapSpeed} KM/H! · SECTOR 1: ${split}s`);
+            } else if (cp.finish) {
+              this.endRace('lap_finished');
+            } else {
+              this.game.audio?._tone?.({ freq: 659, dur: 0.18, gain: 0.14, type: 'triangle' });
+              this.toast(`🏁 ${cp.name} SPLIT: ${split}s`);
+            }
+            this.currentCpIndex++;
+          }
         }
       }
     }

@@ -112,6 +112,7 @@ export class RoadMeshBuilder {
       road_highway: rm.highway.material,
       road_arterial: rm.arterial.material,
       road_street: rm.street.material,
+      road_raceway: rm.raceway.material,
       road_plain: rm.plain.material,
       deck: rm.deck.material,
       decals: rm.decals.material,
@@ -127,6 +128,7 @@ export class RoadMeshBuilder {
       road_highway: { cast: false },
       road_arterial: { cast: false },
       road_street: { cast: false },
+      road_raceway: { cast: false },
       road_plain: { cast: false },
       deck: { cast: false },
       decals: { cast: false, renderOrder: 2 },
@@ -148,18 +150,31 @@ export class RoadMeshBuilder {
     this._rasterStrip(frames, -half - e.walk - 5, -half - e.walk, SURF.VERGE, [SURF.ROAD, SURF.SIDEWALK, SURF.MEDIAN, SURF.PAVED, SURF.RESERVED]);
     this._rasterStrip(frames, half + e.walk, half + e.walk + 5, SURF.VERGE, [SURF.ROAD, SURF.SIDEWALK, SURF.MEDIAN, SURF.PAVED, SURF.RESERVED]);
 
-    // Sidewalks on both sides.
-    for (const side of [1, -1]) {
-      const k0 = side * half;
-      const k1 = side * (half + 0.2);
-      const o = side * (half + e.walk);
-      sweep(this.out, frames, [
-        { a: [k0, ROAD_Y, 1], b: [k0, WALK_Y, 1], n: [-side, 0], mat: 'kerbWhite', uv: 'along', tile: 4 },
-        { a: [k0, WALK_Y, 1], b: [k1, WALK_Y, 1], n: [0, 1], mat: 'concrete', uv: 'metric', tile: 3 },
-        { a: [k1, WALK_Y, 1], b: [o, WALK_Y, 1], n: [0, 1], mat: 'pavers', uv: 'metric', tile: 2.4 },
-        { a: [o, WALK_Y, 1], b: [o, -0.6, 1], n: [side, 0], mat: 'concrete', uv: 'metric', tile: 3 },
-      ]);
-      this._rasterStrip(frames, Math.min(k0, o), Math.max(k0, o), SURF.SIDEWALK);
+    // Sidewalks on city roads or rumble kerbs on raceways.
+    if (e.walk > 0) {
+      for (const side of [1, -1]) {
+        const k0 = side * half;
+        const k1 = side * (half + 0.2);
+        const o = side * (half + e.walk);
+        sweep(this.out, frames, [
+          { a: [k0, ROAD_Y, 1], b: [k0, WALK_Y, 1], n: [-side, 0], mat: 'kerbWhite', uv: 'along', tile: 4 },
+          { a: [k0, WALK_Y, 1], b: [k1, WALK_Y, 1], n: [0, 1], mat: 'concrete', uv: 'metric', tile: 3 },
+          { a: [k1, WALK_Y, 1], b: [o, WALK_Y, 1], n: [0, 1], mat: 'pavers', uv: 'metric', tile: 2.4 },
+          { a: [o, WALK_Y, 1], b: [o, -0.6, 1], n: [side, 0], mat: 'concrete', uv: 'metric', tile: 3 },
+        ]);
+        this._rasterStrip(frames, Math.min(k0, o), Math.max(k0, o), SURF.SIDEWALK);
+      }
+    } else {
+      // Competition circuit: FIA red & white rumble kerbs
+      for (const side of [1, -1]) {
+        const k0 = side * half;
+        const k1 = side * (half + 0.7);
+        sweep(this.out, frames, [
+          { a: [k0, ROAD_Y, 1], b: [k0, 0.08, 1], n: [-side, 0], mat: 'kerbWhite', uv: 'along', tile: 2 },
+          { a: [k0, 0.08, 1], b: [k1, 0.06, 1], n: [0, 1], mat: 'kerb', uv: 'along', tile: 2 },
+          { a: [k1, 0.06, 1], b: [k1, -0.2, 1], n: [side, 0], mat: 'concrete', uv: 'metric', tile: 3 },
+        ]);
+      }
     }
 
     // Median (not under flyover ramps - those own the centre of the road).

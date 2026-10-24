@@ -67,8 +67,11 @@ export class Landmarks {
       pontoonGrey: flat([0.38, 0.40, 0.42]),
       fenderBlack: flat([0.08, 0.08, 0.09]),
       helipadYellow: flat([0.96, 0.82, 0.12]),
+      concreteDark: { layer: city.surf.roofFlat.layer, tint: [0.35, 0.35, 0.38] },
+      teal: flat([0.04, 0.44, 0.47]),
+      rail: metal([0.5, 0.52, 0.55]),
     });
-    this.signs = new SignSheets(18);
+    this.signs = new SignSheets(28);
     this._drawSigns();
     this.signLayers = this.signs.sheets.map((s, i) => atlas.add(`sign${i}`, s.canvas, { rough: 0.55, metal: 0.05 }));
   }
@@ -748,6 +751,164 @@ export class Landmarks {
       fitText(c, '↑ ചേരാനല്ലൂർ ജംഗ്ഷൻ · CHERANALLOOR (3.2 km)', w / 2, 115, w - 30, 28, 700);
       fitText(c, '➔ കളമശ്ശേരി / ഇടപ്പള്ളി · KALAMASSERY / NH 544', w / 2, 180, w - 30, 28, 700);
     });
+
+    // Aluva Metro Terminal & KSRTC Interchange
+    s.add('aluva_term', 800, 160, (c, w, h) => {
+      c.fillStyle = '#0a4f54';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#2fd6cf';
+      c.fillRect(0, 0, w, 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'ആലുവ മെട്രോ ടെർമിനൽ · കെ.എസ്.ആർ.ടി.സി', w / 2, 52, w - 40, 40, 800);
+      c.fillStyle = '#a5f3fc';
+      fitText(c, 'ALUVA METRO TERMINAL · KSRTC INTERCHANGE', w / 2, 112, w - 40, 36, 800);
+      c.strokeStyle = '#2fd6cf';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    // Muttom Metro Depot & KMRL Yard
+    s.add('muttom_depot', 800, 160, (c, w, h) => {
+      c.fillStyle = '#1e293b';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#38bdf8';
+      c.fillRect(0, 0, w, 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'കൊച്ചി മെട്രോ മുട്ടം യാർഡ് & ഡിപ്പോ', w / 2, 52, w - 40, 40, 800);
+      c.fillStyle = '#7dd3fc';
+      fitText(c, 'KOCHI METRO MUTTOM DEPOT · KMRL YARD', w / 2, 112, w - 40, 36, 800);
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    // Thrippunithura Metro Terminal & Southern Railway Interchange
+    s.add('thrippunithura_term', 800, 160, (c, w, h) => {
+      c.fillStyle = '#0a4f54';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#d4af37';
+      c.fillRect(0, 0, w, 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'തൃപ്പൂണിത്തുറ മെട്രോ ടെർമിനൽ', w / 2, 52, w - 40, 42, 800);
+      c.fillStyle = '#fde047';
+      fitText(c, 'THRIPUNITHURA TERMINAL · KOCHI METRO & RAILWAY', w / 2, 112, w - 40, 34, 800);
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    // Hill Palace Museum Heritage Landmark
+    s.add('hill_palace', 800, 160, (c, w, h) => {
+      c.fillStyle = '#2d1810';
+      roundRect(c, 0, 0, w, h, 8);
+      c.fill();
+      c.fillStyle = '#d4af37';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fef08a';
+      c.textAlign = 'center';
+      fitText(c, 'ഹിൽ പാലസ് മ്യൂസിയം · തൃപ്പൂണിത്തുറ', w / 2, 52, w - 40, 40, 800);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'HILL PALACE HERITAGE MUSEUM · ROYAL RESIDENCE', w / 2, 112, w - 40, 34, 800);
+    });
+
+    // Petta Bridge Landmark
+    s.add('petta_bridge', 700, 140, (c, w, h) => {
+      c.fillStyle = '#064e3b';
+      roundRect(c, 0, 0, w, h, 6);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'പേട്ട പാലം · ചമ്പക്കര കനാൽ', w / 2, 45, w - 40, 38, 800);
+      c.fillStyle = '#a7f3d0';
+      fitText(c, 'PETTA BRIDGE · CHAMPAKKARA CANAL', w / 2, 98, w - 40, 32, 800);
+      c.strokeStyle = '#10b981';
+      c.lineWidth = 3;
+      c.strokeRect(3, 3, w - 6, h - 6);
+    });
+
+    // Vallarpadam Marine International Raceway
+    s.add('raceway_banner', 1024, 240, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, '#0a1628');
+      g.addColorStop(0.5, '#050b14');
+      g.addColorStop(1, '#0a1628');
+      c.fillStyle = g;
+      roundRect(c, 0, 0, w, h, 10);
+      c.fill();
+      c.fillStyle = '#1a6cd4';
+      c.fillRect(0, 0, w, 8);
+      c.fillStyle = '#f59e0b';
+      c.fillRect(0, h - 8, w, 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'വല്ലാർപാടം മറൈൻ ഇന്റർനാഷണൽ റേസ്‌വേ', w / 2, 50, w - 40, 42, 800);
+      c.fillStyle = '#60a5fa';
+      fitText(c, 'VALLARPADAM MARINE INTERNATIONAL RACEWAY', w / 2, 114, w - 40, 48, 900);
+      c.fillStyle = '#fbbf24';
+      fitText(c, 'BUGATTI SPEED PROVING GROUND  ·  KOCHI GRAND PRIX', w / 2, 178, w - 60, 32, 700);
+      c.strokeStyle = '#1a6cd4';
+      c.lineWidth = 4;
+      c.strokeRect(4, 4, w - 8, h - 8);
+    });
+
+    s.add('raceway_gantry', 1024, 180, (c, w, h) => {
+      c.fillStyle = '#111827';
+      c.fillRect(0, 0, w, h);
+      // Chequered flag border top & bottom
+      const sq = 18;
+      for (let x = 0; x < w; x += sq) {
+        c.fillStyle = (Math.floor(x / sq) % 2 === 0) ? '#ffffff' : '#000000';
+        c.fillRect(x, 0, sq, 14);
+        c.fillRect(x, h - 14, sq, 14);
+      }
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'START / FINISH  ·  VALLARPADAM MARINE CIRCUIT', w / 2, 60, w - 50, 46, 900);
+      c.fillStyle = '#38bdf8';
+      fitText(c, '⚡ W16 QUAD-TURBO HIGH SPEED PROVING GROUND · 420+ KM/H ⚡', w / 2, 118, w - 60, 30, 800);
+    });
+
+    s.add('raceway_speedtrap', 800, 180, (c, w, h) => {
+      c.fillStyle = '#0f172a';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#eab308';
+      c.lineWidth = 6;
+      c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#fef08a';
+      c.textAlign = 'center';
+      fitText(c, 'RADAR SPEED TRAP  ·  400 KM/H CLUB', w / 2, 54, w - 40, 44, 900);
+      c.fillStyle = '#38bdf8';
+      fitText(c, 'TOP SPEED DETECTION GATE  ·  RECORD YOUR RUN', w / 2, 116, w - 40, 32, 800);
+    });
+
+    s.add('raceway_bugatti', 800, 180, (c, w, h) => {
+      c.fillStyle = '#0a1628';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#1a6cd4';
+      c.fillRect(0, 0, w, 8);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      fitText(c, 'BUGATTI MOLSHEIM FACTORY RACING', w / 2, 54, w - 40, 44, 900);
+      c.fillStyle = '#93c5fd';
+      fitText(c, 'ATELIER KOCHI  ·  CHIRON HYPERCAR FLEET', w / 2, 116, w - 40, 32, 700);
+    });
+
+    s.add('raceway_grandstand', 700, 140, (c, w, h) => {
+      c.fillStyle = '#1e3a8a';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#fbbf24';
+      c.textAlign = 'center';
+      fitText(c, 'KERALA SPEED FESTIVAL', w / 2, 46, w - 40, 42, 900);
+      c.fillStyle = '#ffffff';
+      fitText(c, 'GRANDSTAND A  ·  MAIN PIT STRAIGHT', w / 2, 96, w - 40, 32, 700);
+    });
   }
 
   // --------------------------------------------------------------------------- helpers
@@ -890,6 +1051,11 @@ export class Landmarks {
     this._kalamassery();
     this._minorMalls();
     this._waterMetroTerminals();
+    this._aluva();
+    this._muttom();
+    this._thrippunithura();
+    this._hillPalace();
+    this._pettaBridge();
   }
 
   // ============================================================================= LuLu
@@ -1417,8 +1583,8 @@ export class Landmarks {
     for (let i = 0; i < 12; i++) if (this.rng.chance(0.6)) this.park(fr, -total / 2 - 8 + i * 1.4, 150, 0, i % 3 ? 'auto' : 'bike');
     for (let i = 0; i < 10; i++) if (this.rng.chance(0.55)) this.park(fr, 30 + i * 3, 148, 0, 'car');
     // Driveway linking the yard to the Thrippunithura road.
-    const road = this.world.roads.edgeById.TRP;
-    const rf = road.at(176);
+    const road = this.world.roads.edgeById.TRP_1 || this.world.roads.edgeById.TRP;
+    const rf = road.at(Math.min(176, road.length - 10));
     const gp = fr.P(-total / 2 + 14, 0, 150);
     const drv = frame((gp[0] + rf.x) / 2, (gp[2] + rf.z) / 2, rf.x - gp[0], rf.z - gp[2]);
     const dl = Math.hypot(rf.x - gp[0], rf.z - gp[2]);
@@ -1917,7 +2083,8 @@ export class Landmarks {
     const fr = frame(c[0], c[1], 0, 1);
 
     // 1. Grand Collegiate Entrance Arch spanning the gate avenue
-    const frGate = frame(730, -2470, 1, 0);
+    const gateP = NODES.ALAMEEN_GATE.p;
+    const frGate = frame(gateP[0], gateP[1], 1, 0);
     // Two grand green masonry pillars
     this.box('alameenGreen', frGate, 0, 0, -7.5, 1.8, 8.2, 1.8);
     this.box('alameenGold', frGate, 0, 8.2, -7.5, 2.2, 0.5, 2.2);
@@ -1933,8 +2100,8 @@ export class Landmarks {
     this.solid(frGate, -4, 7.5, 4.0, 3.2, 4.0, 'alameen-guard');
     this.box('glassDark', frGate, -4, 1.2, 6.0, 3.2, 1.4, 0.2);
     // Colliders for entrance pillars
-    this.colliders.addBox(730, -2470 - 7.5, 1.2, 1.2, 0, -1, 9, 'alameen-arch-l');
-    this.colliders.addBox(730, -2470 + 7.5, 1.2, 1.2, 0, -1, 9, 'alameen-arch-r');
+    this.colliders.addBox(gateP[0], gateP[1] - 7.5, 1.2, 1.2, 0, -1, 9, 'alameen-arch-l');
+    this.colliders.addBox(gateP[0], gateP[1] + 7.5, 1.2, 1.2, 0, -1, 9, 'alameen-arch-r');
 
     // 2. Main Academic & Administrative Block (4-Storey Ivory & Emerald Facade)
     const W = 68;
@@ -2158,6 +2325,7 @@ export class Landmarks {
     this._vallarpadamBasilica();
     this._vallarpadamICTT();
     this._asterMedcity();
+    this._vallarpadamRaceway();
   }
 
   _buildFloatingPontoon(fr, px, pz, len = 34, wid = 7.5, name = 'dock') {
@@ -2672,6 +2840,295 @@ export class Landmarks {
     this.park(fr, 22, -22, 0, 'car');
     this.park(fr, 28, -22, 0, 'car');
     this.park(fr, 22, -27, 0, 'car');
+  }
+
+  // ========================================================================= Aluva
+  _aluva() {
+    const c = LANDMARKS.aluva_terminal.p;
+    // Facing west towards NH 544 and Aluva Flyover
+    const fr = frame(c[0], c[1], -1, 0);
+
+    // 1. Aluva Metro Terminal Interchange Concourse & Skywalk
+    const tW = 42;
+    const tD = 58;
+    const tH = 18;
+    this.box('hotelWhite', fr, 0, 0, 0, tW, tH, tD, { tile: 4 });
+    this.box('teal', fr, 0, tH, 0, tW + 1.0, 1.2, tD + 1.0);
+    this.box('glassWall', fr, 0, 2.0, tD / 2 + 0.1, tW - 4, tH - 4, 0.4);
+    this.solid(fr, 0, 0, tW, tD, tH + 2, 'aluva-terminal-main');
+    this.sign('aluva_term', fr, 0, tH - 3.2, tD / 2 + 0.2, 22.0, 'Z', true);
+
+    // Metro skywalk bridge towards NH 544 elevated viaduct
+    this.box('concreteLm', fr, 24, 11.5, 0, 26, 3.8, 5.5);
+    this.box('glassWall', fr, 24, 12.0, 2.8, 26, 2.8, 0.2);
+    this.box('glassWall', fr, 24, 12.0, -2.8, 26, 2.8, 0.2);
+
+    // 2. KSRTC Bus Stand Apron & Passenger Platform Shelters (East side)
+    this.slab('asphalt', fr, -28, 0.06, 0, 36, 68, 3.5);
+    this.paved(fr, -28, 0, 36, 68);
+    // Bus platform shelters with red & yellow trim
+    for (const pZ of [-18, 0, 18]) {
+      this.slab('pavers', fr, -28, 0.18, pZ, 28, 4.5, 1.5);
+      this.box('roofSteel', fr, -28, 3.8, pZ, 26, 0.2, 5.2, { faces: 'xXzZY' });
+      this.box('red', fr, -28, 3.9, pZ + 2.65, 26, 0.35, 0.2);
+      for (const pX of [-38, -28, -18]) {
+        this.pole(fr, pX, pZ, 3.8, 0.08, 'steel');
+      }
+      this.box('seats', fr, -28, 0.18, pZ, 12, 0.5, 0.6);
+      this.park(fr, -28, pZ + 4.8, Math.PI / 2, 'bus');
+    }
+
+    // 3. Auto Rickshaw & Taxi Pick-up Stand (West apron)
+    this.slab('pavers', fr, 16, 0.1, 24, 20, 12, 2.0);
+    this.box('roofSteel', fr, 16, 3.2, 24, 16, 0.15, 6.0);
+    this.pole(fr, 9, 24, 3.2, 0.07, 'steel');
+    this.pole(fr, 23, 24, 3.2, 0.07, 'steel');
+    this.park(fr, 12, 26, 0, 'auto');
+    this.park(fr, 16, 26, 0, 'auto');
+    this.park(fr, 20, 26, 0, 'auto');
+  }
+
+  // ========================================================================= Muttom
+  _muttom() {
+    const c = LANDMARKS.muttom_depot.p;
+    // Facing north-west towards depot road and NH 544
+    const fr = frame(c[0], c[1], 0.85, 0.52);
+
+    // 1. Sprawling Rail Stabling Yard Apron & KMRL Rail Infrastructure
+    this.slab('asphalt', fr, 0, 0.06, 0, 78, 68, 3.0);
+    this.paved(fr, 0, 0, 78, 68);
+
+    // 2. Rolling Stock Overhaul & Maintenance Shed (High-Bay Industrial Hangar)
+    const sW = 34;
+    const sD = 54;
+    const sH = 14;
+    this.box('roofSteel', fr, -14, 0, 0, sW, sH, sD, { faces: 'xXzZY' });
+    this.box('charcoal', fr, -14, 0, sD / 2 - 0.1, sW - 4, sH - 2, 0.4);
+    this.box('charcoal', fr, -14, 0, -sD / 2 + 0.1, sW - 4, sH - 2, 0.4);
+    this.solid(fr, -14, 0, sW, sD, sH + 2, 'muttom-hangar');
+
+    // KMRL Depot Sign
+    this.sign('muttom_depot', fr, -14, sH - 2.5, sD / 2 + 0.1, 16.0, 'Z', true);
+
+    // 3. Stabling Yard Tracks & Stabled Metro Train Consists
+    for (const rX of [12, 20, 28]) {
+      this.box('concreteDark', fr, rX, 0.05, 0, 1.2, 0.15, 60);
+      this.box('rail', fr, rX - 0.45, 0.2, 0, 0.08, 0.12, 60);
+      this.box('rail', fr, rX + 0.45, 0.2, 0, 0.08, 0.12, 60);
+      // Stabled turquoise Kochi Metro cars on maintenance tracks
+      this.box('teal', fr, rX, 1.8, -4, 2.8, 3.2, 28);
+      this.box('white', fr, rX, 2.6, -4, 2.82, 0.9, 27);
+      this.box('glassDark', fr, rX, 2.4, -4, 2.85, 0.6, 24);
+      this.box('charcoal', fr, rX, 0.5, -4, 2.6, 0.8, 26);
+    }
+
+    // 4. KMRL Administrative & Operations Control Building
+    const aW = 22;
+    const aD = 24;
+    const aH = 11;
+    this.box('hotelWhite', fr, 20, 0, -20, aW, aH, aD);
+    this.box('glassWall', fr, 20, 1.5, -20 + aD / 2 + 0.1, aW - 3, aH - 3, 0.3);
+    this.box('concreteLm', fr, 20, aH, -20, aW + 0.6, 1.0, aD + 0.6);
+    this.solid(fr, 20, -20, aW, aD, aH + 1, 'kmrl-admin');
+  }
+
+  // ========================================================================= Petta Bridge
+  _pettaBridge() {
+    const c = LANDMARKS.petta_bridge.p;
+    const fr = frame(c[0], c[1], 1, 0);
+
+    // 1. Canal Promenade Quaysides & Stone Embankments
+    this.slab('pavers', fr, 0, 0.1, 18, 38, 10, 1.5);
+    this.paved(fr, 0, 18, 38, 10);
+    this.slab('pavers', fr, 0, 0.1, -18, 38, 10, 1.5);
+    this.paved(fr, 0, -18, 38, 10);
+
+    // Bridge name board
+    this.sign('petta_bridge', fr, 12, 1.2, 14, 8.0, 'Z', true);
+
+    // Stone decorative balustrades
+    this.box('concreteLm', fr, 0, 0.8, 13.5, 36, 0.9, 0.4);
+    this.box('concreteLm', fr, 0, 0.8, -13.5, 36, 0.9, 0.4);
+
+    // Street food kiosks & fruit stalls on Petta market corner
+    this.box('hotelCream', fr, -12, 0, 21, 5.0, 3.2, 4.0);
+    this.box('terracotta', fr, -12, 2.8, 22.8, 5.4, 0.2, 2.2);
+    this.solid(fr, -12, 21, 5.0, 4.0, 3.5, 'petta-stall-1');
+
+    this.box('hotelWhite', fr, 10, 0, 21, 4.5, 3.0, 3.5);
+    this.box('terracotta', fr, 10, 2.6, 22.5, 4.8, 0.2, 2.0);
+    this.solid(fr, 10, 21, 4.5, 3.5, 3.2, 'petta-stall-2');
+  }
+
+  // ========================================================================= Thrippunithura
+  _thrippunithura() {
+    const c = LANDMARKS.thrippunithura_terminal.p;
+    // Facing north-west towards terminal road
+    const fr = frame(c[0], c[1], 0.8, -0.6);
+
+    // 1. Main Terminal Complex & Multi-Modal Railway Interchange
+    const tW = 46;
+    const tD = 38;
+    const tH = 19;
+    this.box('hotelCream', fr, 0, 0, 0, tW, tH, tD, { tile: 4 });
+    this.box('teal', fr, 0, tH, 0, tW + 0.8, 1.4, tD + 0.8);
+    this.box('alameenGold', fr, 0, tH + 1.4, 0, tW + 1.2, 0.4, tD + 1.2);
+    this.box('glassWall', fr, 0, 2.0, tD / 2 + 0.1, tW - 4, tH - 5, 0.4);
+    this.solid(fr, 0, 0, tW, tD, tH + 2, 'thripunithura-term-main');
+
+    // Terminal Sign Board
+    this.sign('thrippunithura_term', fr, 0, tH - 3.5, tD / 2 + 0.2, 22.0, 'Z', true);
+
+    // 2. Royal Kerala Gable Architectural Crown
+    const gW = 18;
+    const gH = 4.5;
+    this.box('terracotta', fr, 0, tH + 1.8, tD / 2 - 2, gW, gH, 8, { faces: 'xXzZY' });
+    this.box('alameenGold', fr, 0, tH + 1.8 + gH, tD / 2 - 2, 0.4, 1.8, 0.4);
+
+    // 3. Southern Railway Interconnecting Skywalk
+    this.box('concreteLm', fr, 28, 12, 0, 22, 3.6, 5.0);
+    this.box('glassWall', fr, 28, 12.5, 2.6, 22, 2.6, 0.2);
+    this.box('glassWall', fr, 28, 12.5, -2.6, 22, 2.6, 0.2);
+
+    // 4. Passenger Drop-off Concourse, Auto Stand & Bus Bays
+    this.slab('asphalt', fr, 0, 0.06, 28, 52, 18, 3.0);
+    this.paved(fr, 0, 28, 52, 18);
+    this.slab('pavers', fr, 0, 0.12, 22, 48, 8, 2.0);
+    this.box('roofSteel', fr, 0, 3.4, 22, 38, 0.2, 6.0);
+    for (const pX of [-16, 0, 16]) {
+      this.pole(fr, pX, 22, 3.4, 0.08, 'steel');
+    }
+    this.park(fr, -12, 28, 0, 'auto');
+    this.park(fr, -6, 28, 0, 'auto');
+    this.park(fr, 6, 28, 0, 'car');
+    this.park(fr, 14, 28, 0, 'bus');
+  }
+
+  // ========================================================================= Hill Palace
+  _hillPalace() {
+    const c = LANDMARKS.hill_palace.p;
+    // Facing north towards Hill Palace approach road
+    const fr = frame(c[0], c[1], 0, 1);
+
+    // 1. Royal Estate Gardens, Manicured Lawns & Cobblestone Courtyard
+    this.slab('lawn', fr, 0, 0.06, 0, 80, 75, 2.5);
+    this.slab('pavers', fr, 0, 0.1, 16, 44, 28, 2.0);
+    this.paved(fr, 0, 16, 44, 28);
+
+    // 2. Historic Royal Palace (White & Teak Kerala-Dutch Palatial Mansion)
+    const pW = 54;
+    const pD = 28;
+    const pH = 15;
+    this.box('white', fr, 0, 0, -4, pW, pH, pD, { tile: 4 });
+    // Colonial colonnade portico veranda on the ground and first floors
+    for (let fY = 0; fY <= 6; fY += 6) {
+      this.slab('pavers', fr, 0, fY + 0.12, 12, 32, 6, 1.5);
+      for (let pX = -14; pX <= 14; pX += 4.5) {
+        this.box('white', fr, pX, fY, 14.5, 0.6, 5.2, 0.6);
+      }
+    }
+    // Classical timber eaves and balustrades
+    this.box('terracotta', fr, 0, pH, -4, pW + 2.0, 1.2, pD + 2.0);
+    // Multitiered traditional sloping terracotta tiled roofs
+    this.box('chikoosTile', fr, 0, pH + 1.2, -4, pW + 3.2, 3.8, pD + 3.2, { faces: 'xXzZY' });
+    this.box('chikoosTile', fr, 0, pH + 4.8, -4, pW * 0.6, 3.2, pD * 0.6, { faces: 'xXzZY' });
+    this.box('alameenGold', fr, 0, pH + 8.2, -4, 0.35, 2.2, 0.35); // Golden Thazhikakkudam pinnacle
+
+    this.solid(fr, 0, -4, pW, pD, pH + 6, 'hill-palace-main');
+
+    // 3. Palace Entrance Gate Arch with Heritage Sign
+    const frGate = frame(c[0], c[1] + 32, 0, 1);
+    this.box('white', frGate, -10, 0, 0, 2.4, 7.5, 2.4);
+    this.box('alameenGold', frGate, -10, 7.5, 0, 2.8, 0.5, 2.8);
+    this.box('white', frGate, 10, 0, 0, 2.4, 7.5, 2.4);
+    this.box('alameenGold', frGate, 10, 7.5, 0, 2.8, 0.5, 2.8);
+    this.box('white', frGate, 0, 5.8, 0, 20.0, 2.0, 2.2);
+    this.box('terracotta', frGate, 0, 7.8, 0, 22.0, 1.6, 3.0, { faces: 'xXzZY' });
+    this.sign('hill_palace', frGate, 0, 6.0, 1.2, 16.0, 'Z', true);
+    this.colliders.addBox(frGate.P(-10, 0, 0)[0], frGate.P(-10, 0, 0)[2], 1.5, 1.5, 0, -1, 8, 'palace-gate-l');
+    this.colliders.addBox(frGate.P(10, 0, 0)[0], frGate.P(10, 0, 0)[2], 1.5, 1.5, 0, -1, 8, 'palace-gate-r');
+
+    // Ornamental royal courtyard stone lamps (Deepastambham)
+    this.cylinder('concreteLm', fr, -18, 0.1, 16, 0.8, 1.1, 4.2, 8, { cap: true });
+    this.cylinder('concreteLm', fr, 18, 0.1, 16, 0.8, 1.1, 4.2, 8, { cap: true });
+  }
+
+  // 9. Vallarpadam Marine International Raceway (Bugatti Speed Proving Ground & Circuit)
+  _vallarpadamRaceway() {
+    const c = LANDMARKS.vallarpadam_raceway?.p || P(-2260, 1140);
+    const fr = frame(c[0], c[1], 0, 1);
+    this.racewayFrame = fr;
+
+    // 1. Paddock Apron & Pit Straight Concrete Grounds
+    this.slab('concreteLm', fr, 0, 0.1, 40, 70, 160, 4.0);
+    this.paved(fr, 0, 40, 70, 160);
+
+    // 2. Start / Finish Line Overhead Gantry (spanning across 16m track)
+    this.box('charcoal', fr, -8.5, 0, 0, 1.2, 7.8, 1.2);
+    this.box('charcoal', fr, 8.5, 0, 0, 1.2, 7.8, 1.2);
+    this.solid(fr, -8.5, 0, 1.5, 1.5, 8.0, 'gantry-tower-l');
+    this.solid(fr, 8.5, 0, 1.5, 1.5, 8.0, 'gantry-tower-r');
+
+    // Horizontal truss across the straight
+    this.box('charcoal', fr, 0, 6.4, 0, 18.2, 1.8, 1.6);
+    this.box('black', fr, 0, 6.4, 0, 16.5, 1.4, 1.7);
+    this.sign('raceway_gantry', fr, 0, 5.8, 0.88, 16.0, 'Z', true);
+
+    // 5 Start Signal Lights
+    for (let i = -2; i <= 2; i++) {
+      this.box('red', fr, i * 1.6, 5.1, 0.88, 0.55, 0.55, 0.15);
+      this.box('black', fr, i * 1.6, 5.1, 0.86, 0.75, 0.75, 0.1);
+    }
+
+    // 3. Two-Storey Pit Building & Team Garages (East side, lx = 25, lz = -20 to 80)
+    this.box('concreteLm', fr, 25, 0, 30, 14, 4.2, 100);
+    this.solid(fr, 25, 30, 14, 100, 8.5, 'raceway-pit-building');
+
+    // Team Garage Rollup Doors & Banners
+    this.box('ksumBlue', fr, 17.9, 0.1, -10, 0.2, 3.8, 18); // Garage 1: Bugatti Atelier
+    this.sign('raceway_bugatti', fr, 17.8, 4.2, -10, 16.0, 'X', true);
+
+    this.box('red', fr, 17.9, 0.1, 15, 0.2, 3.8, 18); // Garage 2: Porsche Motorsport
+    this.box('charcoal', fr, 17.9, 0.1, 40, 0.2, 3.8, 18); // Garage 3: Michelin Tyre Lab
+    this.box('chikoosRed', fr, 17.9, 0.1, 65, 0.2, 3.8, 18); // Garage 4: Brototype Racing
+
+    // Upper VIP Hospitality Lounge with Panorama Glass Wall
+    this.box('glassDark', fr, 25, 4.2, 30, 13.6, 3.2, 98);
+    this.box('roofSteel', fr, 25, 7.4, 30, 14.8, 0.6, 102);
+    this.sign('raceway_banner', fr, 25, 7.8, -10, 22.0, 'z', true);
+
+    // Pit Lane Concrete Apron
+    this.slab('asphalt', fr, 13, 0.05, 30, 10, 120, 3.0);
+    this.paved(fr, 13, 30, 10, 120);
+
+    // 4. Main Grandstand A (West side across straight, lx = -25, lz = -10 to 70)
+    this.box('concreteLm', fr, -25, 0, 30, 16, 2.0, 80);
+    this.box('seats', fr, -23, 2.0, 30, 12, 4.0, 78);
+    this.solid(fr, -25, 30, 16, 80, 11.0, 'raceway-grandstand-a');
+
+    // Grandstand steel pillars & angled sun canopy
+    this.box('greenSteel', fr, -32, 0, 30, 1.2, 11.0, 80);
+    this.box('roofSteel', fr, -24, 10.5, 30, 18.0, 0.5, 82);
+    this.sign('raceway_grandstand', fr, -16.8, 1.8, 30, 18.0, 'X', true);
+
+    // 5. Radar Speed Trap Gantry at 520m down the straight (lz = 520)
+    this.box('charcoal', fr, -7.5, 0, 520, 1.0, 7.0, 1.0);
+    this.box('charcoal', fr, 7.5, 0, 520, 1.0, 7.0, 1.0);
+    this.box('charcoal', fr, 0, 6.2, 520, 16.0, 1.6, 1.2);
+    this.sign('raceway_speedtrap', fr, 0, 5.6, 520.6, 14.0, 'z', true);
+
+    // 6. Turn 1 Hairpin Runoff & Impact Tire Barriers (lz = 780 to 820)
+    this.slab('pavers', fr, 0, 0.04, 800, 40, 50, 2.0, [0.82, 0.74, 0.55]);
+    this.box('charcoal', fr, 0, 0.05, 825, 45, 1.4, 2.8);
+    this.solid(fr, 0, 825, 45, 2.8, 1.5, 'raceway-t1-barrier');
+
+    // 7. Floodlight Towers along the circuit
+    for (const fz of [-20, 180, 420, 720]) {
+      this.box('roofSteel', fr, -13.5, 0, fz, 0.7, 18.0, 0.7);
+      this.box('lamp', fr, -13.5, 18.0, fz, 3.2, 0.8, 1.6);
+      this.box('roofSteel', fr, 19.5, 0, fz, 0.7, 18.0, 0.7);
+      this.box('lamp', fr, 19.5, 18.0, fz, 3.2, 0.8, 1.6);
+    }
   }
 }
 

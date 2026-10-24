@@ -497,29 +497,32 @@ export class Metro {
     const midGeo = this._carGeometry(false);
     for (const line of this.lines) {
       for (const dir of [1, -1]) {
-        const cars = [];
-        const group = new THREE.Group();
-        for (let i = 0; i < 3; i++) {
-          const mesh = new THREE.Mesh(i === 1 ? midGeo : endGeo, mat);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          mesh.userData.flip = i === 0; // leading car faces backwards in the consist
-          group.add(mesh);
-          cars.push(mesh);
+        const offsets = dir > 0 ? [0.12, 0.45, 0.78] : [0.22, 0.55, 0.88];
+        for (const frac of offsets) {
+          const cars = [];
+          const group = new THREE.Group();
+          for (let i = 0; i < 3; i++) {
+            const mesh = new THREE.Mesh(i === 1 ? midGeo : endGeo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData.flip = i === 0; // leading car faces backwards in the consist
+            group.add(mesh);
+            cars.push(mesh);
+          }
+          this.group.add(group);
+          const train = {
+            line,
+            dir,
+            cars,
+            group,
+            s: line.length * frac,
+            v: 0,
+            dwell: 0,
+            next: null,
+            cruise: 17,
+          };
+          this.trains.push(train);
         }
-        this.group.add(group);
-        const train = {
-          line,
-          dir,
-          cars,
-          group,
-          s: dir > 0 ? line.length * 0.18 : line.length * 0.82,
-          v: 0,
-          dwell: 0,
-          next: null,
-          cruise: 17,
-        };
-        this.trains.push(train);
       }
     }
   }
