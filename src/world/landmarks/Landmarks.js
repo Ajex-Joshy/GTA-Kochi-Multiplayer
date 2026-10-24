@@ -1059,6 +1059,7 @@ export class Landmarks {
     this._thrippunithura();
     this._hillPalace();
     this._pettaBridge();
+    this._maraduSigns();
   }
 
   // ============================================================================= LuLu
@@ -3132,6 +3133,38 @@ export class Landmarks {
       this.box('roofSteel', fr, 19.5, 0, fz, 0.7, 18.0, 0.7);
       this.box('lamp', fr, 19.5, 18.0, fz, 3.2, 0.8, 1.6);
     }
+  }
+
+  // ========================================================================= Maradu - Petta - Thrippunithura Signs
+  _maraduSigns() {
+    // 1. Maradu Junction Advance Overhead Gantry (on Kundannoor-Maradu Road approaching Maradu Jn)
+    // MARADU_JN is at [400, 760]. Approaching along +X, road normal is Z.
+    const frMaradu = frame(370, 762, 1, 0);
+    this.solid(frMaradu, 0, -8.5, 0.5, 0.5, 6.5, 'maradu-gantry-pole-l');
+    this.solid(frMaradu, 0, 8.5, 0.5, 0.5, 6.5, 'maradu-gantry-pole-r');
+    this.pole(frMaradu, 0, -8.5, 6.5, 0.16, 'steel');
+    this.pole(frMaradu, 0, 8.5, 6.5, 0.16, 'steel');
+    this.box('steel', frMaradu, 0, 5.8, 0, 0.25, 0.25, 17.0);
+    this.box('steel', frMaradu, 0, 4.2, 0, 0.25, 0.25, 17.0);
+    this.sign('dir_MARADU', frMaradu, 0, 4.4, 0, 8.5, 'x', true);
+
+    // 2. SN Junction Advance Gantry (on Maradu Mini Bypass approaching SN Junction)
+    // SN_JN is at [910, 750]. Approaching along +X.
+    const frSN = frame(880, 752, 1, 0);
+    this.solid(frSN, 0, -8.5, 0.5, 0.5, 6.5, 'sn-gantry-pole-l');
+    this.solid(frSN, 0, 8.5, 0.5, 0.5, 6.5, 'sn-gantry-pole-r');
+    this.pole(frSN, 0, -8.5, 6.5, 0.16, 'steel');
+    this.pole(frSN, 0, 8.5, 6.5, 0.16, 'steel');
+    this.box('steel', frSN, 0, 5.8, 0, 0.25, 0.25, 17.0);
+    this.box('steel', frSN, 0, 4.2, 0, 0.25, 0.25, 17.0);
+    this.sign('dir_SN', frSN, 0, 4.4, 0, 8.5, 'x', true);
+
+    // 3. Thrippunithura Statue Junction Advance Sign
+    // THRI_TOWN is at [1220, 900].
+    const frStatue = frame(1195, 890, 0.86, 0.5);
+    this.solid(frStatue, 0, 8.0, 0.4, 0.4, 5.5, 'statue-sign-pole');
+    this.pole(frStatue, 0, 8.0, 5.5, 0.12, 'steel');
+    this.sign('dir_TRP_statue', frStatue, 0, 3.8, 8.0, 7.5, 'x', true);
   }
 }
 
