@@ -79,7 +79,7 @@ export function setupMultiplayerServer(io) {
     });
 
     // Create Room
-    socket.on('create_room', ({ roomName, password, playerName, vehicleType }, callback) => {
+    socket.on('create_room', ({ roomName, password, playerName, vehicleType, sessionToken }, callback) => {
       const cleanName = (roomName || '').trim().slice(0, 24);
       if (!cleanName) {
         return callback?.({ success: false, error: 'Room name cannot be empty.' });
@@ -109,6 +109,7 @@ export function setupMultiplayerServer(io) {
 
       playerData = {
         id: socket.id,
+        sessionToken: sessionToken || null,
         name: (playerName || 'Driver').trim().slice(0, 16),
         vehicleType: startingVehicle,
         x: 0,
@@ -144,7 +145,7 @@ export function setupMultiplayerServer(io) {
     });
 
     // Join Room
-    socket.on('join_room', ({ roomName, password, playerName }, callback) => {
+    socket.on('join_room', ({ roomName, password, playerName, sessionToken }, callback) => {
       const cleanName = (roomName || '').trim();
       const roomObj = rooms.get(cleanName);
 
@@ -158,12 +159,14 @@ export function setupMultiplayerServer(io) {
 
       const cleanDriverName = (playerName || 'Driver').trim().slice(0, 16);
 
-      // Check for reconnecting session with same name in room
+      // Check for reconnecting session: first match by sessionToken if provided, else by name
       let existingSessionSid = null;
       let existingPlayerData = null;
 
       for (const [sid, p] of roomObj.players.entries()) {
-        if (p.name.toLowerCase() === cleanDriverName.toLowerCase()) {
+        const tokenMatch = sessionToken && p.sessionToken && p.sessionToken === sessionToken;
+        const nameMatch = (!sessionToken || !p.sessionToken) && p.name.toLowerCase() === cleanDriverName.toLowerCase();
+        if (tokenMatch || nameMatch) {
           existingSessionSid = sid;
           existingPlayerData = p;
           break;
@@ -184,6 +187,7 @@ export function setupMultiplayerServer(io) {
         // Rebind to new socket
         roomObj.players.delete(existingSessionSid);
         existingPlayerData.id = socket.id;
+        if (sessionToken) existingPlayerData.sessionToken = sessionToken;
         existingPlayerData.disconnected = false;
         existingPlayerData.lastSeen = Date.now();
         roomObj.players.set(socket.id, existingPlayerData);
@@ -225,6 +229,7 @@ export function setupMultiplayerServer(io) {
       currentRoom = cleanName;
       playerData = {
         id: socket.id,
+        sessionToken: sessionToken || null,
         name: cleanDriverName,
         vehicleType: startingVehicle,
         x: 0,
@@ -324,7 +329,7 @@ export function setupMultiplayerServer(io) {
         // Intentional leave: remove immediately
         permanentlyRemovePlayer(rName, socket.id);
       } else if (roomObj && playerData) {
-        // Network drop: give 15-second grace window before removing
+        // Network drop: give 120-second grace window before removing
         playerData.disconnected = true;
         playerData.disconnectedAt = Date.now();
 
@@ -336,9 +341,9 @@ export function setupMultiplayerServer(io) {
 
         playerData.disconnectTimer = setTimeout(() => {
           permanentlyRemovePlayer(rName, socket.id);
-        }, 45000);
+        }, 120000);
 
-        // If all players are disconnected, schedule room destruction in 60 seconds
+        // If all players are disconnected, keep room alive for 180 seconds for auto-reconnects
         const hasConnected = Array.from(roomObj.players.values()).some((p) => !p.disconnected);
         if (!hasConnected && !roomObj.cleanupTimer) {
           roomObj.cleanupTimer = setTimeout(() => {
@@ -353,7 +358,7 @@ export function setupMultiplayerServer(io) {
                 io.emit('rooms_list', getPublicRoomList());
               }
             }
-          }, 60000);
+          }, 180000);
         }
       }
 

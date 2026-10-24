@@ -20,9 +20,17 @@ export class NetworkManager {
 
     this.serverUrl = null;
     this._lastSendTime = 0;
-    this._sendInterval = 1000 / 25; // 25 Hz state sync rate
+    this._sendInterval = 1000 / 15; // 15 Hz smooth state sync rate (prevents socket buffer congestion)
     this._pingTimer = null;
     this._keepAliveTimer = null;
+
+    let token = sessionStorage.getItem('kochi_mp_token');
+    if (!token) {
+      token = 'usr_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+      sessionStorage.setItem('kochi_mp_token', token);
+    }
+    this.sessionToken = token;
+    this._rejoinAttempts = 0;
 
     this._startKeepAlive();
   }
@@ -77,7 +85,14 @@ export class NetworkManager {
 
     const envUrl = import.meta.env?.VITE_MULTIPLAYER_URL;
     const storedUrl = localStorage.getItem('kochi_mp_server');
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const host = window.location.hostname;
+    const isLocalhost =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.endsWith('.local') ||
+      window.location.port === '5173';
 
     let url = serverUrl || storedUrl || envUrl;
     if (!url) {
@@ -90,10 +105,10 @@ export class NetworkManager {
     this.socket = io(url, {
       reconnection: true,
       reconnectionAttempts: Infinity,
-      reconnectionDelay: 800,
-      reconnectionDelayMax: 4000,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
       transports: ['websocket', 'polling'],
-      timeout: 15000,
+      timeout: 25000,
     });
 
     this.socket.on('connect', () => {
@@ -214,7 +229,8 @@ export class NetworkManager {
     if (!this.activeRoomSession || !this.connected || this.isRejoining) return;
     const session = this.activeRoomSession;
     this.isRejoining = true;
-    console.log(`[Multiplayer] Attempting auto-rejoin to room "${session.roomName}"...`);
+    this._rejoinAttempts = (this._rejoinAttempts || 0) + 1;
+    console.log(`[Multiplayer] Attempting auto-rejoin to room "${session.roomName}" (attempt ${this._rejoinAttempts})...`);
     this.emitLocal('room_rejoining', session);
 
     this.joinRoom({
@@ -226,13 +242,41 @@ export class NetworkManager {
       .then((res) => {
         this.isRejoining = false;
         if (res.success) {
+          this._rejoinAttempts = 0;
           console.log(`[Multiplayer] Auto-rejoined room "${session.roomName}" successfully.`);
           this.emitLocal('room_rejoined', res);
         } else {
-          console.warn(`[Multiplayer] Auto-rejoin failed: ${res.error}`);
-          this.activeRoomSession = null;
-          this.currentRoom = null;
-          this.emitLocal('room_left');
+          console.warn(`[Multiplayer] Auto-rejoin attempt ${this._rejoinAttempts} failed: ${res.error}`);
+          // If room expired/reset on server restart and player was the host, auto-recreate the room
+          if (res.error?.includes('does not exist') && this.isHost) {
+            console.log(`[Multiplayer] Room no longer exists on server. Re-creating room as host...`);
+            this.createRoom({
+              roomName: session.roomName,
+              password: session.password,
+              playerName: session.playerName,
+              vehicleType: session.vehicleType,
+            }).then((createRes) => {
+              if (createRes.success) {
+                this._rejoinAttempts = 0;
+                this.emitLocal('room_rejoined', createRes);
+              }
+            });
+            return;
+          }
+
+          // Retry up to 3 times before abandoning session
+          if (this._rejoinAttempts < 3 && this.activeRoomSession) {
+            setTimeout(() => {
+              if (this.activeRoomSession && !this.currentRoom) {
+                this._autoRejoinActiveRoom();
+              }
+            }, 2000 * this._rejoinAttempts);
+          } else {
+            this._rejoinAttempts = 0;
+            this.activeRoomSession = null;
+            this.currentRoom = null;
+            this.emitLocal('room_left');
+          }
         }
       })
       .catch((err) => {
@@ -269,6 +313,7 @@ export class NetworkManager {
           password,
           playerName: this.playerName,
           vehicleType,
+          sessionToken: this.sessionToken,
         },
         (res) => {
           if (timedOut) return;
@@ -318,6 +363,7 @@ export class NetworkManager {
           roomName,
           password,
           playerName: this.playerName,
+          sessionToken: this.sessionToken,
         },
         (res) => {
           if (timedOut) return;

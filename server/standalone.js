@@ -13,8 +13,9 @@ const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST'],
   },
-  pingInterval: 10000,
-  pingTimeout: 20000,
+  pingInterval: 20000,
+  pingTimeout: 45000,
+  connectTimeout: 30000,
   maxHttpBufferSize: 1e6,
 });
 
